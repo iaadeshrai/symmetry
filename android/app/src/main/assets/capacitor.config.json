@@ -1,0 +1,12 @@
+{
+	"appId": "com.iaadeshrai.symmetry",
+	"appName": "Symmetry",
+	"webDir": "dist",
+	"backgroundColor": "#eef1f6",
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#eef1f6",
+		"captureInput": true,
+		"webContentsDebuggingEnabled": true
+	}
+}
