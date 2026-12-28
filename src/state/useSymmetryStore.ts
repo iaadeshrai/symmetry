@@ -85,9 +85,11 @@ function loadBilling(): BillingState {
       const p = JSON.parse(raw) as Partial<BillingState>;
       return {
         lifetimeActive: Boolean(p.lifetimeActive),
-        provider: p.provider || 'razorpay',
-        amountLabel: p.amountLabel || '₹999 / $12',
+        provider: p.provider || 'upi_direct',
+        amountLabel: !p.amountLabel || p.amountLabel.includes('999') ? '₹499' : p.amountLabel,
         idempotencyKey: p.idempotencyKey || makeIdempotencyKey(),
+        upiId: p.upiId || '',
+        utrRef: p.utrRef || '',
         lastReceiptId: p.lastReceiptId,
         lastWebhookSig: p.lastWebhookSig,
         purchasedAt: p.purchasedAt,
@@ -96,9 +98,11 @@ function loadBilling(): BillingState {
   } catch { /* ignore */ }
   return {
     lifetimeActive: false,
-    provider: 'razorpay',
-    amountLabel: '₹999 / $12',
+    provider: 'upi_direct',
+    amountLabel: '₹499',
     idempotencyKey: makeIdempotencyKey(),
+    upiId: '',
+    utrRef: '',
   };
 }
 
@@ -492,6 +496,7 @@ interface SymmetryState {
   verifyOtpCode: (code: string) => boolean;
   signOutProfile: () => void;
   setBillingProvider: (provider: BillingProvider) => void;
+  updateBillingMeta: (patch: Partial<Pick<BillingState, 'upiId' | 'utrRef'>>) => void;
   regenerateIdempotencyKey: () => void;
   completeLifetimePurchase: () => { ok: boolean; duplicate?: boolean; receiptId?: string };
   setAccentColor: (hex: string) => void;
@@ -1114,6 +1119,12 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
 
     setBillingProvider: (provider) => {
       const next = { ...get().billing, provider };
+      try { localStorage.setItem(BILLING_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ billing: next });
+    },
+
+    updateBillingMeta: (patch) => {
+      const next = { ...get().billing, ...patch };
       try { localStorage.setItem(BILLING_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       set({ billing: next });
     },

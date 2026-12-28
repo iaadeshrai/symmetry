@@ -299,7 +299,7 @@ export interface MasterPage {
   accentColor: string;
 }
 
-export type BillingProvider = 'stripe' | 'razorpay' | 'apple_iap' | 'google_iap';
+export type BillingProvider = 'upi_direct' | 'razorpay' | 'stripe' | 'apple_iap' | 'google_iap';
 
 export interface UserProfile {
   signedIn: boolean;
@@ -317,6 +317,8 @@ export interface BillingState {
   provider: BillingProvider;
   amountLabel: string;
   idempotencyKey: string;
+  upiId?: string;
+  utrRef?: string;
   lastReceiptId?: string;
   lastWebhookSig?: string;
   purchasedAt?: number;

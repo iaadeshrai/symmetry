@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { X, Keyboard, Sliders, Sun, Moon, RotateCcw } from '../icons';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
+import { loadUnityAdsConfig, saveUnityAdsConfig } from '../../ads/unityAdsConfig';
 
 const ACCENT_PRESETS = ['#0055FF', '#58EEFF', '#EB653F', '#4ADE80', '#A78BFA', '#F43F5E'];
 
@@ -24,6 +25,7 @@ export const Overlays: React.FC = () => {
     setViewport,
   } = useSymmetryStore();
   const [hexDraft, setHexDraft] = useState(accentColor);
+  const [unityCfg, setUnityCfg] = useState(() => loadUnityAdsConfig());
 
   useEffect(() => {
     setHexDraft(accentColor);
@@ -75,7 +77,7 @@ export const Overlays: React.FC = () => {
               ))}
             </div>
             <div className="pt-2.5 border-t border-white/[0.10] flex items-center justify-between text-[10.5px] text-[#8b95a5]">
-              <span>Symmetry v3.3.0</span>
+              <span>Symmetry v3.4.0</span>
               <span className="font-medium text-[#58EEFF]">by @iaadeshrai</span>
             </div>
           </div>
@@ -319,8 +321,51 @@ export const Overlays: React.FC = () => {
                 />
               </label>
             </div>
+            {/* Unity Ads Settings (Home Banner + 30m Interstitial) */}
+            <div className="sym-subcard rounded-2xl p-3 space-y-2 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#58EEFF]">Unity Ads</span>
+                <label className="flex items-center gap-1.5 text-[10px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={unityCfg.testMode}
+                    onChange={(e) => {
+                      const next = { ...unityCfg, testMode: e.target.checked };
+                      setUnityCfg(next);
+                      saveUnityAdsConfig(next);
+                    }}
+                    className="accent-[#58EEFF]"
+                  />
+                  Test Mode
+                </label>
+              </div>
+              <input
+                value={unityCfg.gameIdAndroid}
+                onChange={(e) => {
+                  const next = { ...unityCfg, gameIdAndroid: e.target.value.trim() };
+                  setUnityCfg(next);
+                  saveUnityAdsConfig(next);
+                }}
+                placeholder="Unity Android Game ID (e.g. 5678910)"
+                className="w-full h-7 px-2.5 rounded-full bg-black/15 font-mono text-[10px] outline-none"
+              />
+              <div className="flex items-center justify-between text-[9.5px] text-[#8b95a5]">
+                <span>Home Banner · Pop-up every 30 min</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    window.dispatchEvent(new Event('sym-preview-unity-ad'));
+                  }}
+                  className="text-[#58EEFF] hover:opacity-80 font-medium"
+                >
+                  Preview Ad
+                </button>
+              </div>
+            </div>
+
             <p className="text-[10.5px] text-[#7c8797]">
-              Symmetry v3.3.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
+              Symmetry v3.4.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
             </p>
           </div>
         </div>

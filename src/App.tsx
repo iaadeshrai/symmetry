@@ -6,6 +6,7 @@ import { Overlays } from './components/editor/Overlays';
 import { ImportPreflightModal } from './components/editor/ImportPreflightModal';
 import { ExportModal } from './components/editor/ExportModal';
 import { ProfileModal } from './components/editor/ProfileModal';
+import { UnityInterstitialPopup } from './ads/UnityInterstitialPopup';
 
 export const App: React.FC = () => {
   const view = useSymmetryStore((s) => s.view);
@@ -16,6 +17,7 @@ export const App: React.FC = () => {
       <ImportPreflightModal />
       <ExportModal />
       <ProfileModal />
+      <UnityInterstitialPopup />
       <Overlays />
     </div>
   );

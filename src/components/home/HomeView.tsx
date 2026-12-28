@@ -24,6 +24,7 @@ import { serializeDocToSvg } from '../../canvas/svgHelpers';
 import { exportAsJson, exportAsSvg } from '../../canvas/exportUtils';
 import { SymmetryMark } from './SymmetryMark';
 import { NewDocModal } from './NewDocModal';
+import { UnityAdsBanner } from '../../ads/UnityAdsBanner';
 
 export const HomeView: React.FC = () => {
   const {
@@ -331,6 +332,7 @@ export const HomeView: React.FC = () => {
         )}
       </div>
 
+      <UnityAdsBanner />
       <NewDocModal />
     </div>
   );

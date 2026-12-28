@@ -2,6 +2,18 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.4.0] — 2026-12-28
+### Added
+- **Lifetime One-Time Price Set to `₹499` + Direct UPI Owner Payment (`ProfileModal.tsx`):** Updated default one-time price to **`₹499`**, added **`Direct UPI (₹499)`** as default payment option with configurable UPI ID, live scannable `upi://pay` QR code, UPI app deep-link button, Copy ID, and optional UTR / Transaction ID field.
+- **Unity Ads Home-Only Banner & 30-Minute Pop-Up (`src/ads/`):**
+  - `UnityAdsBanner.tsx` mounts **only** inside `HomeView` (never on Editor canvas).
+  - `UnityInterstitialPopup.tsx` schedules 1 interstitial pop-up every **30 minutes** (`30 * 60 * 1000 ms`).
+  - Both automatically disable when Lifetime Pro (`₹499`) is active.
+  - Configurable `Unity Android Game ID`, `Test Mode`, and `Preview Ad` button inside Settings (`Overlays.tsx`).
+- **Android APK bumped to `versionCode 7` / `versionName "3.4.0"`.**
+
+---
+
 ## [v3.3.0] — 2026-12-28
 ### Added / Restored
 - **Always-Visible Procreate Side Brush Size & Opacity Sliders (`ContextSubBar.tsx`):** Removed `hidden sm:flex` so the side vertical glass capsule sliders (`1–400 pt` brush size + `10–100%` opacity) appear on every screen size including phones & tablets, upgraded with live level fill inside each capsule and numeric readout pills.
