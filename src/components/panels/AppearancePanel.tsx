@@ -390,6 +390,186 @@ export const AppearancePanel: React.FC = () => {
         </div>
       )}
 
+      {/* v4.1 Multi-Stop Linear & Radial Gradient Fill Studio */}
+      {(layer.type === 'rect' || layer.type === 'ellipse' || layer.type === 'star') && (() => {
+        const g = layer.fillGradient;
+        const stops = g
+          ? (g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0 }, { color: g.to, offset: 100 }])
+          : [{ color: '#94FF9B', offset: 0 }, { color: '#0055FF', offset: 100 }];
+        const gType = g?.type ?? 'linear';
+        const gAngle = g?.angle ?? 135;
+        const cssPreview = gType === 'radial'
+          ? `radial-gradient(circle, ${stops.slice().sort((a, b) => a.offset - b.offset).map((s) => `${s.color} ${s.offset}%`).join(', ')})`
+          : `linear-gradient(${gAngle}deg, ${stops.slice().sort((a, b) => a.offset - b.offset).map((s) => `${s.color} ${s.offset}%`).join(', ')})`;
+
+        const saveGrad = (next: { type: 'linear' | 'radial'; angle: number; stops: { color: string; offset: number }[] }) => {
+          const sorted = next.stops.slice().sort((a, b) => a.offset - b.offset);
+          updateLayer(layer.id, {
+            fillGradient: {
+              type: next.type,
+              angle: next.angle,
+              from: sorted[0]?.color || '#94FF9B',
+              to: sorted[sorted.length - 1]?.color || '#0055FF',
+              stops: next.stops,
+            },
+          });
+        };
+
+        return (
+          <div className="sym-subcard rounded-2xl p-3 space-y-2">
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="text-[10.5px] uppercase tracking-wider text-[#58EEFF]">Shape Gradient Fill</span>
+              <input
+                type="checkbox"
+                checked={Boolean(g)}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    saveGrad({ type: 'linear', angle: 135, stops });
+                  } else {
+                    updateLayer(layer.id, { fillGradient: undefined }, true, 'Remove Gradient');
+                  }
+                }}
+                className="accent-[#58EEFF] w-4 h-4"
+              />
+            </label>
+
+            {g && (
+              <div className="space-y-2 text-[10px]">
+                {/* Live Gradient Preview Bar */}
+                <div className="w-full h-7 rounded-full border border-white/25" style={{ background: cssPreview }} />
+
+                {/* Linear vs Radial */}
+                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-black/15">
+                  {(['linear', 'radial'] as const).map((tp) => (
+                    <button
+                      key={tp}
+                      type="button"
+                      onClick={() => saveGrad({ type: tp, angle: gAngle, stops })}
+                      className={`h-6 rounded-full capitalize text-[10px] transition ${
+                        gType === tp ? 'bg-[#58EEFF] text-white' : 'text-[#8b95a5]'
+                      }`}
+                    >
+                      {tp}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Angle ± (Linear only) */}
+                {gType === 'linear' && (
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#8b95a5] w-12">Angle ±</span>
+                      <input
+                        type="range"
+                        min={-180}
+                        max={180}
+                        value={gAngle}
+                        onChange={(e) => saveGrad({ type: gType, angle: Number(e.target.value), stops })}
+                        className="sym-slider flex-1"
+                      />
+                      <span className="font-mono w-9 text-right">{gAngle}°</span>
+                    </div>
+                    <div className="flex gap-1">
+                      {[0, 45, 90, 135, 180].map((ang) => (
+                        <button
+                          key={ang}
+                          type="button"
+                          onClick={() => saveGrad({ type: gType, angle: ang, stops })}
+                          className={`flex-1 h-5 rounded-full font-mono text-[9px] ${gAngle === ang ? 'bg-[#58EEFF] text-white' : 'bg-black/15'}`}
+                        >
+                          {ang}°
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Multiple Color Stops (2..8) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8b95a5]">Color Stops ({stops.length})</span>
+                    {stops.length < 8 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const midColor = '#58EEFF';
+                          saveGrad({ type: gType, angle: gAngle, stops: [...stops, { color: midColor, offset: 50 }] });
+                        }}
+                        className="h-5 px-2 rounded-full bg-[#58EEFF] text-white text-[9.5px] font-medium flex items-center gap-0.5"
+                      >
+                        <Plus className="w-2.5 h-2.5" /> Add Stop
+                      </button>
+                    )}
+                  </div>
+                  {stops.map((st, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={st.color}
+                        onChange={(e) => {
+                          const nextStops = stops.map((item, i) => (i === idx ? { ...item, color: e.target.value } : item));
+                          saveGrad({ type: gType, angle: gAngle, stops: nextStops });
+                        }}
+                        className="w-6 h-6 rounded-full bg-transparent border-0 cursor-pointer shrink-0"
+                      />
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={st.offset}
+                        onChange={(e) => {
+                          const nextStops = stops.map((item, i) => (i === idx ? { ...item, offset: Number(e.target.value) } : item));
+                          saveGrad({ type: gType, angle: gAngle, stops: nextStops });
+                        }}
+                        className="sym-slider flex-1"
+                      />
+                      <span className="font-mono text-[9.5px] w-7 text-right">{st.offset}%</span>
+                      {stops.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextStops = stops.filter((_, i) => i !== idx);
+                            saveGrad({ type: gType, angle: gAngle, stops: nextStops });
+                          }}
+                          className="w-5 h-5 rounded-full hover:bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0"
+                        >
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* 1-Tap Multi-Color Presets */}
+                <div className="grid grid-cols-3 gap-1 pt-0.5">
+                  {([
+                    { lbl: 'Mint', stops: [{ color: '#94FF9B', offset: 0 }, { color: '#00C2FF', offset: 100 }] },
+                    { lbl: 'Sunset', stops: [{ color: '#FF6B35', offset: 0 }, { color: '#FF2E93', offset: 52 }, { color: '#4A00E0', offset: 100 }] },
+                    { lbl: 'Ocean', stops: [{ color: '#0055FF', offset: 0 }, { color: '#58EEFF', offset: 50 }, { color: '#94FF9B', offset: 100 }] },
+                    { lbl: 'Gold', stops: [{ color: '#FDE047', offset: 0 }, { color: '#F97316', offset: 100 }] },
+                    { lbl: 'Cyber', stops: [{ color: '#EC4899', offset: 0 }, { color: '#8B5CF6', offset: 50 }, { color: '#06B6D4', offset: 100 }] },
+                    { lbl: 'Mono', stops: [{ color: '#FFFFFF', offset: 0 }, { color: '#0F172A', offset: 100 }] },
+                  ]).map((pre) => (
+                    <button
+                      key={pre.lbl}
+                      type="button"
+                      onClick={() => saveGrad({ type: gType, angle: gAngle, stops: pre.stops })}
+                      className="h-6 rounded-full text-[9.5px] font-medium bg-black/15 hover:bg-black/25 flex items-center justify-center gap-1"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/40"
+                        style={{ background: `linear-gradient(135deg, ${pre.stops.map((s) => s.color).join(', ')})` }}
+                      />
+                      {pre.lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* v3.6 Transparency Gradient Mode (SVG Linear Alpha Mask) */}
       <div className="sym-subcard rounded-2xl p-3 space-y-2">
         <label className="flex items-center justify-between cursor-pointer">

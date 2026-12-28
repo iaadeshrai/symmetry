@@ -155,19 +155,40 @@ export function serializeDocToSvg(doc: ArtboardDoc): string {
     const strokeAttrs = `stroke="${node.stroke.color}" stroke-width="${node.stroke.width}" stroke-linecap="${node.stroke.cap}" stroke-linejoin="${node.stroke.join}"${strokeDash}`;
     const common = `opacity="${node.opacity}"${maskAttr}${tf ? ` transform="${tf}"` : ''} style="${style}"`;
 
+    let fillVal = node.fill;
+    if (node.fillGradient) {
+      const g = node.fillGradient;
+      const fgid = `fg_${node.id}`;
+      const stops = (g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0 }, { color: g.to, offset: 100 }])
+        .slice()
+        .sort((a, b) => a.offset - b.offset);
+      const stopsXml = stops.map((s) => `<stop offset="${s.offset}%" stop-color="${s.color}"/>`).join('');
+      if (g.type === 'radial') {
+        defs.push(`<radialGradient id="${fgid}" cx="50%" cy="50%" r="65%">${stopsXml}</radialGradient>`);
+      } else {
+        const rad = (g.angle * Math.PI) / 180;
+        const x1 = Math.round(50 - 50 * Math.cos(rad));
+        const y1 = Math.round(50 - 50 * Math.sin(rad));
+        const x2 = Math.round(50 + 50 * Math.cos(rad));
+        const y2 = Math.round(50 + 50 * Math.sin(rad));
+        defs.push(`<linearGradient id="${fgid}" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">${stopsXml}</linearGradient>`);
+      }
+      fillVal = `url(#${fgid})`;
+    }
+
     if (node.type === 'group') {
       const inner = (node.children || []).map(renderNode).join('\n');
       return `<g id="${node.id}" ${common}>\n${inner}\n</g>`;
     }
     if (node.type === 'rect') {
-      return `<rect id="${node.id}" x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" rx="${node.cornerRadius ?? 0}" fill="${node.fill}" ${strokeAttrs} ${common} />`;
+      return `<rect id="${node.id}" x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" rx="${node.cornerRadius ?? 0}" fill="${fillVal}" ${strokeAttrs} ${common} />`;
     }
     if (node.type === 'ellipse') {
-      return `<ellipse id="${node.id}" cx="${node.x + node.width / 2}" cy="${node.y + node.height / 2}" rx="${node.width / 2}" ry="${node.height / 2}" fill="${node.fill}" ${strokeAttrs} ${common} />`;
+      return `<ellipse id="${node.id}" cx="${node.x + node.width / 2}" cy="${node.y + node.height / 2}" rx="${node.width / 2}" ry="${node.height / 2}" fill="${fillVal}" ${strokeAttrs} ${common} />`;
     }
     if (node.type === 'star') {
       const pts = starPolygonPoints(node.x, node.y, node.width, node.height, node.starPoints ?? 5, node.starInnerRatio ?? 0.44);
-      return `<polygon id="${node.id}" points="${pts}" fill="${node.fill}" ${strokeAttrs} ${common} />`;
+      return `<polygon id="${node.id}" points="${pts}" fill="${fillVal}" ${strokeAttrs} ${common} />`;
     }
     if (node.type === 'path' && node.points && node.points.length > 0) {
       return `<path id="${node.id}" d="${smoothPathD(node.points, node.closed)}" fill="${node.fill}" ${strokeAttrs} ${common} />`;

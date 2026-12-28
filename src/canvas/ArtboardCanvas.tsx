@@ -1053,20 +1053,34 @@ export const ArtboardCanvas: React.FC = () => {
     const opGradId = `opgrad_${node.id}`;
     const clipId = `clip_${node.id}`;
     const resolvedFill = node.fillGradient ? `url(#${gradId})` : node.fill;
-    const gradDef = node.fillGradient ? (
-      <defs key={`gdef_${node.id}`}>
-        <linearGradient
-          id={gradId}
-          x1="0%"
-          y1="0%"
-          x2={`${Math.round(50 + 50 * Math.cos((node.fillGradient.angle * Math.PI) / 180))}%`}
-          y2={`${Math.round(50 + 50 * Math.sin((node.fillGradient.angle * Math.PI) / 180))}%`}
-        >
-          <stop offset="0%" stopColor={node.fillGradient.from} />
-          <stop offset="100%" stopColor={node.fillGradient.to} />
-        </linearGradient>
-      </defs>
-    ) : null;
+    const gradDef = node.fillGradient ? (() => {
+      const g = node.fillGradient;
+      const stops = (g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0 }, { color: g.to, offset: 100 }])
+        .slice()
+        .sort((a, b) => a.offset - b.offset);
+      const rad = (g.angle * Math.PI) / 180;
+      const x1 = `${Math.round(50 - 50 * Math.cos(rad))}%`;
+      const y1 = `${Math.round(50 - 50 * Math.sin(rad))}%`;
+      const x2 = `${Math.round(50 + 50 * Math.cos(rad))}%`;
+      const y2 = `${Math.round(50 + 50 * Math.sin(rad))}%`;
+      return (
+        <defs key={`gdef_${node.id}`}>
+          {g.type === 'radial' ? (
+            <radialGradient id={gradId} cx="50%" cy="50%" r="65%">
+              {stops.map((st, idx) => (
+                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} />
+              ))}
+            </radialGradient>
+          ) : (
+            <linearGradient id={gradId} x1={x1} y1={y1} x2={x2} y2={y2}>
+              {stops.map((st, idx) => (
+                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} />
+              ))}
+            </linearGradient>
+          )}
+        </defs>
+      );
+    })() : null;
     const opMaskDef = node.opacityGradient?.enabled ? (
       <defs key={`omdef_${node.id}`}>
         <linearGradient
@@ -1143,6 +1157,7 @@ export const ArtboardCanvas: React.FC = () => {
       return (
         <React.Fragment key={node.id}>
           {gradDef}
+          {opMaskDef}
           <polygon
             data-sym-layer-id={node.id}
             points={starPolygonPoints(node.x, node.y, node.width, node.height, node.starPoints ?? 5, node.starInnerRatio ?? 0.44)}
@@ -1151,6 +1166,7 @@ export const ArtboardCanvas: React.FC = () => {
             strokeWidth={node.stroke.width}
             strokeLinejoin={node.stroke.join}
             opacity={node.opacity}
+            mask={opMaskAttr}
             transform={tf || undefined}
             style={style}
             onPointerDown={(e) => handleLayerPointerDown(e, node)}

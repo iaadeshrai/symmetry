@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
-import { X, UserCircle, CreditCard, ShieldCheck, Globe, CheckCircle2, RotateCcw, QrCode } from '../icons';
+import { X, UserCircle, CreditCard, ShieldCheck, Globe, CheckCircle2, QrCode } from '../icons';
 import type { BillingProvider } from '../../types/symmetry';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 
@@ -17,7 +17,6 @@ export const ProfileModal: React.FC = () => {
     billing,
     setBillingProvider,
     updateBillingMeta,
-    regenerateIdempotencyKey,
     completeLifetimePurchase,
     language,
     setLanguage,
@@ -484,26 +483,11 @@ export const ProfileModal: React.FC = () => {
                   </div>
                 )}
 
-                <div className="sym-subcard rounded-2xl p-3 space-y-1 text-[10px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#8b95a5]">Idempotency Key</span>
-                    <button onClick={regenerateIdempotencyKey} className="text-[#58EEFF] flex items-center gap-1">
-                      <RotateCcw className="w-3 h-3" /> New Key
-                    </button>
-                  </div>
-                  <div className="font-mono break-all text-[9.5px] opacity-85">{billing.idempotencyKey}</div>
-                  {billing.lastWebhookSig && (
-                    <div className="pt-1 font-mono text-[9.5px] text-emerald-500">
-                      Webhook Sig: {billing.lastWebhookSig}
-                    </div>
-                  )}
-                </div>
-
                 <button
                   onClick={() => completeLifetimePurchase()}
                   className="w-full h-9 rounded-full bg-[#58EEFF] text-white text-[11.5px] font-medium active:scale-95 transition"
                 >
-                  {billing.lifetimeActive ? 'Re-Verify Purchase (Idempotent)' : `Complete One-Time Purchase · ${billing.amountLabel} (Sandbox)`}
+                  {billing.lifetimeActive ? 'Symmetry Design Pro Active' : `Complete One-Time Purchase · ${billing.amountLabel} (Sandbox)`}
                 </button>
               </div>
             )}

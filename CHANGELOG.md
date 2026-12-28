@@ -2,6 +2,16 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.1.0] — 2026-12-28
+### Added
+- **Multi-Stop Linear & Radial Gradient Studio (`AppearancePanel.tsx`, `ArtboardCanvas.tsx`, `svgHelpers.ts`):** Toggle Gradient on any shape (`rect`, `ellipse`, `star`), switch between **Linear** and **Radial**, rotate **`Angle ±` (`-180°..+180°`)** with quick angle chips, add up to **8 custom color stops** (color picker + position `%` + delete), and apply 6 one-tap gradient presets — fully synced with SVG export.
+
+### Changed / Removed
+- **Hidden Idempotency Key & Webhook Sig from UI (`ProfileModal.tsx`):** Removed technical key display from the billing view for a cleaner checkout while keeping silent duplicate-purchase protection active under the hood.
+- **Android APK bumped to `versionCode 14` / `versionName "4.1.0"`.**
+
+---
+
 ## [v4.0.0] — 2026-12-28
 ### Added
 - **Real Native Unity Ads SDK Connected (`com.unity3d.ads:unity-ads:4.12.5`):**

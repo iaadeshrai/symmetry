@@ -274,8 +274,14 @@ export interface BaseLayer {
   arcRadius?: number;
   arcAngle?: number; // degrees span for curved text
   textOffset?: number; // 0..100 startOffset %
-  // Optional SVG Linear Gradient Fill (Gradient Tool)
-  fillGradient?: { angle: number; from: string; to: string };
+  // Optional SVG Multi-Stop Linear / Radial Gradient Fill (Gradient Tool)
+  fillGradient?: {
+    type?: 'linear' | 'radial';
+    angle: number;
+    from: string;
+    to: string;
+    stops?: { color: string; offset: number }[];
+  };
   // v3.6 Transparency Gradient Mode (SVG linear mask)
   opacityGradient?: { enabled: boolean; angle: number; startOpacity: number; endOpacity: number };
   // v3.6 Picture Frame Clip Shape (for image/pixel layers)
