@@ -10,9 +10,10 @@ import { LAST_INTERSTITIAL_KEY, loadUnityAdsConfig } from './unityAdsConfig';
  * Automatically disabled when Lifetime Pro (₹499) is active.
  */
 export const UnityInterstitialPopup: React.FC = () => {
-  const { billing, setProfileOpen } = useSymmetryStore();
+  const { billing, setProfileOpen, view } = useSymmetryStore();
   const [open, setOpen] = useState(false);
   const [countdown, setCountdown] = useState(5);
+  const shownThisLaunchRef = React.useRef(false);
 
   const triggerAd = () => {
     const cfg = loadUnityAdsConfig();
@@ -26,6 +27,19 @@ export const UnityInterstitialPopup: React.FC = () => {
     setOpen(true);
   };
 
+  // First time on Home Screen: show pop-up shortly after launch (once per fresh session)
+  useEffect(() => {
+    if (billing.lifetimeActive || view !== 'home' || shownThisLaunchRef.current) return;
+    const cfg = loadUnityAdsConfig();
+    if (!cfg.enabled) return;
+    shownThisLaunchRef.current = true;
+    const t = window.setTimeout(() => {
+      triggerAd();
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [billing.lifetimeActive, view]);
+
+  // Recurring every 30 minutes anywhere inside the app (Home or Editor)
   useEffect(() => {
     if (billing.lifetimeActive) {
       setOpen(false);
@@ -41,12 +55,8 @@ export const UnityInterstitialPopup: React.FC = () => {
       } catch {
         lastTs = 0;
       }
-      const now = Date.now();
-      if (!lastTs) {
-        try { localStorage.setItem(LAST_INTERSTITIAL_KEY, String(now)); } catch { /* ignore */ }
-        return;
-      }
-      if (now - lastTs >= cfg.interstitialIntervalMs) {
+      if (!lastTs) return;
+      if (Date.now() - lastTs >= cfg.interstitialIntervalMs) {
         triggerAd();
       }
     };

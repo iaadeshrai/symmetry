@@ -2,6 +2,13 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.7.0] — 2026-12-28
+### Changed
+- **Unity Ads Pop-Up Schedule (`UnityInterstitialPopup.tsx`):** Shows the pop-up ad **on first Home screen launch** (1.5s welcome delay, once per fresh session) and then automatically repeats **every 30 minutes** anywhere inside the app (Home or Editor). Still auto-disabled after `₹499` Lifetime Pro activation.
+- **Android APK bumped to `versionCode 10` / `versionName "3.7.0"`.**
+
+---
+
 ## [v3.6.0] — 2026-12-28
 ### Added
 - **Image Tracing to Vector (`AdjustmentsPanel.tsx`):** Client-side raster → SVG vector silhouette tracer with adjustable threshold that inserts real editable vector shapes onto the artboard.
