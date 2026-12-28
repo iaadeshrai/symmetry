@@ -2,6 +2,14 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.2.0] — 2026-12-28
+### Added
+- **FX Drop Shadow Angle Dial + `X ±` / `Y ±` & Distance (`FxPanel.tsx`):** Interactive circular Angle dial (`-180°` to `+180°`), polar `Distance` (`0–120 px`), independent **`X ±`** and **`Y ±`** sliders + numeric inputs (`-100` to `+100`), `Blur` (`0–100 px`), Shadow color picker, and signed `±` Hue readout.
+- **Glass Light `Angle ±` Slider (`Overlays.tsx`):** Smooth touch-friendly `-180°..+180°` slider directly inside Theme & Glass Settings.
+- **Android APK bumped to `versionCode 5` / `versionName "3.2.0"`.**
+
+---
+
 ## [v3.1.0] — 2026-12-28
 ### Added
 - **Inline Custom Page Size Creator & Resizer (`CreatePanel.tsx`):** Select custom `W × H`, unit (`px`, `in`, `cm`, `mm`, `ft`, `pt`), `DPI` (`72/150/300`), `RGB/CMYK`, and page name to either `+ Add Page` or `Resize Active` directly inside the Create drawer.

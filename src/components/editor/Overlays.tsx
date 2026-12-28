@@ -75,7 +75,7 @@ export const Overlays: React.FC = () => {
               ))}
             </div>
             <div className="pt-2.5 border-t border-white/[0.10] flex items-center justify-between text-[10.5px] text-[#8b95a5]">
-              <span>Symmetry v3.1.0</span>
+              <span>Symmetry v3.2.0</span>
               <span className="font-medium text-[#58EEFF]">by @iaadeshrai</span>
             </div>
           </div>
@@ -188,6 +188,19 @@ export const Overlays: React.FC = () => {
               </div>
 
               {/* Live Optical Sliders */}
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-[#8b95a5] w-16 shrink-0">Angle ±</span>
+                <input
+                  type="range"
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={glass.lightAngle}
+                  onChange={(e) => setGlass({ lightAngle: Number(e.target.value) })}
+                  className="sym-slider flex-1"
+                />
+                <span className="font-mono w-9 text-right shrink-0">{glass.lightAngle > 0 ? `+${glass.lightAngle}` : glass.lightAngle}°</span>
+              </div>
               {(
                 [
                   { k: 'refraction', label: 'Refraction', min: 0, max: 100, step: 1, val: glass.refraction },
@@ -307,7 +320,7 @@ export const Overlays: React.FC = () => {
               </label>
             </div>
             <p className="text-[10.5px] text-[#7c8797]">
-              Symmetry v3.1.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
+              Symmetry v3.2.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
             </p>
           </div>
         </div>
