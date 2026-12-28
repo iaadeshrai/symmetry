@@ -342,22 +342,115 @@ export const AppearancePanel: React.FC = () => {
         </div>
       )}
 
-      {layer.type === 'rect' && (
-        <div className="sym-subcard rounded-2xl p-3 space-y-1.5">
+      {(layer.type === 'rect' || layer.type === 'pixel' || layer.type === 'star') && (
+        <div className="sym-subcard rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between text-[10.5px]">
-            <span className="text-[#9aa5b5]">Corner Radius</span>
+            <span className="text-[#9aa5b5]">Corner Radius (R)</span>
             <span className="font-mono text-white">{layer.cornerRadius ?? 0}px</span>
           </div>
           <input
             type="range"
             min={0}
-            max={160}
+            max={180}
             value={layer.cornerRadius ?? 0}
-            onChange={(e) => updateLayer(layer.id, { cornerRadius: Number(e.target.value) })}
+            onChange={(e) => {
+              const r = Number(e.target.value);
+              updateLayer(
+                layer.id,
+                layer.type === 'star'
+                  ? { cornerRadius: r, stroke: { ...layer.stroke, join: 'round', cap: 'round' } }
+                  : { cornerRadius: r }
+              );
+            }}
             className="sym-slider w-full"
           />
+          {layer.type === 'pixel' && (
+            <div className="space-y-1 pt-1">
+              <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Picture Frame Clip</div>
+              <div className="grid grid-cols-4 gap-1">
+                {([
+                  [undefined, 'None'],
+                  ['rect', 'Rect'],
+                  ['ellipse', 'Circle'],
+                  ['star', 'Star'],
+                ] as const).map(([val, lbl]) => (
+                  <button
+                    key={lbl}
+                    onClick={() => updateLayer(layer.id, { clipFrame: val, ...(val === 'rect' && !layer.cornerRadius ? { cornerRadius: 28 } : {}) }, true, `Frame: ${lbl}`)}
+                    className={`h-7 rounded-full text-[10px] transition ${
+                      layer.clipFrame === val ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.08]'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
+
+      {/* v3.6 Transparency Gradient Mode (SVG Linear Alpha Mask) */}
+      <div className="sym-subcard rounded-2xl p-3 space-y-2">
+        <label className="flex items-center justify-between cursor-pointer">
+          <span className="text-[10.5px] uppercase tracking-wider text-[#58EEFF]">Transparency Gradient</span>
+          <input
+            type="checkbox"
+            checked={Boolean(layer.opacityGradient?.enabled)}
+            onChange={(e) =>
+              updateLayer(layer.id, {
+                opacityGradient: {
+                  enabled: e.target.checked,
+                  angle: layer.opacityGradient?.angle ?? 90,
+                  startOpacity: layer.opacityGradient?.startOpacity ?? 100,
+                  endOpacity: layer.opacityGradient?.endOpacity ?? 0,
+                },
+              })
+            }
+            className="accent-[#58EEFF] w-4 h-4"
+          />
+        </label>
+        {layer.opacityGradient?.enabled && (
+          <div className="space-y-1.5 text-[10px]">
+            <div className="flex items-center gap-2">
+              <span className="text-[#8b95a5] w-12">Angle ±</span>
+              <input
+                type="range"
+                min={-180}
+                max={180}
+                value={layer.opacityGradient.angle}
+                onChange={(e) => updateLayer(layer.id, { opacityGradient: { ...layer.opacityGradient!, angle: Number(e.target.value) } })}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-9 text-right">{layer.opacityGradient.angle}°</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[#8b95a5] w-12">Start</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={layer.opacityGradient.startOpacity}
+                onChange={(e) => updateLayer(layer.id, { opacityGradient: { ...layer.opacityGradient!, startOpacity: Number(e.target.value) } })}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-9 text-right">{layer.opacityGradient.startOpacity}%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[#8b95a5] w-12">End</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={layer.opacityGradient.endOpacity}
+                onChange={(e) => updateLayer(layer.id, { opacityGradient: { ...layer.opacityGradient!, endOpacity: Number(e.target.value) } })}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-9 text-right">{layer.opacityGradient.endOpacity}%</span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {layer.type === 'star' && (
         <div className="sym-subcard rounded-2xl p-3 space-y-2.5">

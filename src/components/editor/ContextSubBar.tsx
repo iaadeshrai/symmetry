@@ -162,12 +162,18 @@ export const ContextSubBar: React.FC = () => {
             onPointerMove={moveColorDrop}
             onPointerUp={() => endColorDrop(() => { setActiveColorTarget('stroke'); openPanel('colour'); })}
             onPointerCancel={() => { chipRef.current = null; }}
-            title="Stroke Colour · Drag to ColorDrop!"
-            className={`w-6 h-6 rounded-full border transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none ${
-              activeColorTarget === 'stroke' ? 'ring-2 ring-[#58EEFF]/50 border-[#58EEFF]' : 'border-black/15'
+            title="Stroke Colour (hollow ring) · Drag to ColorDrop!"
+            className={`relative w-6 h-6 rounded-full transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none flex items-center justify-center bg-transparent ${
+              activeColorTarget === 'stroke' ? 'ring-2 ring-[#58EEFF]/55' : ''
             }`}
-            style={{ backgroundColor: strokeColor === 'none' ? 'transparent' : strokeColor }}
-          />
+            style={{
+              border: strokeColor === 'none' ? '2px dashed rgba(244,63,94,0.85)' : `5px solid ${strokeColor}`,
+            }}
+          >
+            {strokeColor === 'none' && (
+              <span className="block w-4 h-[1.5px] bg-rose-500 rotate-45 rounded-full pointer-events-none" />
+            )}
+          </button>
         </div>
 
         {/* Procreate Image-2 Stacked Capsule Sliders: Size (top, 1-400pt) + Opacity (bottom) */}

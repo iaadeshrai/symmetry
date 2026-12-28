@@ -201,17 +201,31 @@ export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ 
             onPointerMove={moveChipDrag}
             onPointerUp={() => endChipDrag(() => setActiveColorTarget('stroke'))}
             onPointerCancel={() => { chipDragRef.current = null; }}
-            title="Stroke Colour · Drag onto canvas to ColorDrop!"
-            className={`w-10 h-6 rounded-full border transition cursor-grab active:cursor-grabbing touch-none ${
-              activeColorTarget === 'stroke' ? 'border-[#58EEFF] ring-2 ring-[#58EEFF]/40 scale-105' : 'border-white/50'
+            title="Stroke Colour (hollow ring) · Drag onto canvas to ColorDrop!"
+            className={`relative w-6 h-6 rounded-full transition cursor-grab active:cursor-grabbing touch-none flex items-center justify-center bg-transparent ${
+              activeColorTarget === 'stroke' ? 'ring-2 ring-[#58EEFF]/55 scale-105' : ''
             }`}
-            style={{ backgroundColor: strokeColor === 'none' ? 'transparent' : strokeColor }}
+            style={{
+              border: strokeColor === 'none' ? '2px dashed rgba(244,63,94,0.85)' : `5px solid ${strokeColor}`,
+            }}
           >
-            {strokeColor === 'none' && <Ban className="w-3.5 h-3.5 text-rose-400 m-auto" />}
+            {strokeColor === 'none' && <Ban className="w-3 h-3 text-rose-500 m-auto" />}
           </button>
         </div>
 
         <div className="flex items-center gap-1">
+          <button
+            onClick={() => {
+              applyColor('none', activeColorTarget, true);
+              showToast(`Removed ${activeColorTarget} colour (empty)`);
+            }}
+            title={`Remove ${activeColorTarget} colour (Empty / Transparent)`}
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+              currentHex === 'none' ? 'bg-rose-500/25 text-rose-400' : 'bg-white/[0.08] hover:bg-rose-500/20 hover:text-rose-400'
+            }`}
+          >
+            <Ban className="w-3.5 h-3.5" />
+          </button>
           <button onClick={swapFillStroke} title="Swap Fill & Stroke" className="w-7 h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center transition">
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>

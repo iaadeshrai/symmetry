@@ -188,6 +188,56 @@ export const AssetsPanel: React.FC = () => {
         ))}
       </div>
 
+      {/* v3.6 Picture Frame Starters (Drop Photo Inside!) */}
+      <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
+        <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Picture Frames</div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {([
+            ['rect', 'Rect Frame'],
+            ['ellipse', 'Circle'],
+            ['star', 'Star'],
+          ] as const).map(([shape, lbl]) => (
+            <button
+              key={shape}
+              onClick={() => {
+                const sz = Math.round(Math.min(doc.width, doc.height) * 0.42);
+                const placeholderSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dbeafe"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><line x1="0" y1="0" x2="512" y2="512" stroke="#0055FF" stroke-opacity="0.35" stroke-width="6"/><line x1="512" y1="0" x2="0" y2="512" stroke="#0055FF" stroke-opacity="0.35" stroke-width="6"/><circle cx="256" cy="256" r="46" fill="#0055FF" fill-opacity="0.18"/><text x="256" y="264" font-family="sans-serif" font-size="22" font-weight="600" fill="#0f172a" text-anchor="middle">FRAME</text></svg>`;
+                addLayer(
+                  {
+                    id: uid('frm'),
+                    name: `Picture Frame (${lbl})`,
+                    type: 'pixel',
+                    visible: true,
+                    locked: false,
+                    opacity: 1,
+                    noise: 0,
+                    blendMode: 'normal',
+                    tagColor: '#38bdf8',
+                    x: Math.round(doc.width / 2 - sz / 2),
+                    y: Math.round(doc.height / 2 - sz / 2),
+                    width: sz,
+                    height: sz,
+                    rotation: 0,
+                    cornerRadius: shape === 'rect' ? 32 : 0,
+                    clipFrame: shape,
+                    fill: 'none',
+                    stroke: { ...DEFAULT_STROKE, width: 0, color: 'none' },
+                    fx: { ...DEFAULT_FX },
+                    imageData: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(placeholderSvg)}`,
+                  },
+                  `Add ${lbl}`,
+                  true
+                );
+                showToast(`Added ${lbl} — import photo or clip in Appearance`);
+              }}
+              className="h-8 rounded-full bg-white/[0.08] hover:bg-[#58EEFF] hover:!text-white text-[10px] font-medium transition active:scale-95"
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* v3.0 Drag-and-Drop SVG + Lucide / FontAwesome Icon Importer */}
       <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
         <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#58EEFF]">

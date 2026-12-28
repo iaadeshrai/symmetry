@@ -1049,6 +1049,9 @@ export const ArtboardCanvas: React.FC = () => {
     }
 
     const gradId = `grad_${node.id}`;
+    const opMaskId = `opmask_${node.id}`;
+    const opGradId = `opgrad_${node.id}`;
+    const clipId = `clip_${node.id}`;
     const resolvedFill = node.fillGradient ? `url(#${gradId})` : node.fill;
     const gradDef = node.fillGradient ? (
       <defs key={`gdef_${node.id}`}>
@@ -1064,11 +1067,30 @@ export const ArtboardCanvas: React.FC = () => {
         </linearGradient>
       </defs>
     ) : null;
+    const opMaskDef = node.opacityGradient?.enabled ? (
+      <defs key={`omdef_${node.id}`}>
+        <linearGradient
+          id={opGradId}
+          x1="0%"
+          y1="0%"
+          x2={`${Math.round(50 + 50 * Math.cos((node.opacityGradient.angle * Math.PI) / 180))}%`}
+          y2={`${Math.round(50 + 50 * Math.sin((node.opacityGradient.angle * Math.PI) / 180))}%`}
+        >
+          <stop offset="0%" stopColor="white" stopOpacity={node.opacityGradient.startOpacity / 100} />
+          <stop offset="100%" stopColor="white" stopOpacity={node.opacityGradient.endOpacity / 100} />
+        </linearGradient>
+        <mask id={opMaskId}>
+          <rect x={-200} y={-200} width={doc.width + 400} height={doc.height + 400} fill={`url(#${opGradId})`} />
+        </mask>
+      </defs>
+    ) : null;
+    const opMaskAttr = node.opacityGradient?.enabled ? `url(#${opMaskId})` : undefined;
 
     if (node.type === 'rect') {
       return (
         <React.Fragment key={node.id}>
           {gradDef}
+          {opMaskDef}
           <rect
             data-sym-layer-id={node.id}
             x={node.x}
@@ -1083,6 +1105,7 @@ export const ArtboardCanvas: React.FC = () => {
             strokeLinejoin={node.stroke.join}
             strokeDasharray={strokeDash}
             opacity={node.opacity}
+            mask={opMaskAttr}
             transform={tf || undefined}
             style={style}
             onPointerDown={(e) => handleLayerPointerDown(e, node)}
@@ -1095,6 +1118,7 @@ export const ArtboardCanvas: React.FC = () => {
       return (
         <React.Fragment key={node.id}>
           {gradDef}
+          {opMaskDef}
           <ellipse
             data-sym-layer-id={node.id}
             cx={node.x + node.width / 2}
@@ -1106,6 +1130,7 @@ export const ArtboardCanvas: React.FC = () => {
             strokeWidth={node.stroke.width}
             strokeDasharray={strokeDash}
             opacity={node.opacity}
+            mask={opMaskAttr}
             transform={tf || undefined}
             style={style}
             onPointerDown={(e) => handleLayerPointerDown(e, node)}
@@ -1271,9 +1296,24 @@ export const ArtboardCanvas: React.FC = () => {
     }
 
     if (node.type === 'pixel' && node.imageData) {
+      const clipDef = node.clipFrame ? (
+        <defs key={`cdef_${node.id}`}>
+          <clipPath id={clipId}>
+            {node.clipFrame === 'ellipse' ? (
+              <ellipse cx={node.x + node.width / 2} cy={node.y + node.height / 2} rx={node.width / 2} ry={node.height / 2} />
+            ) : node.clipFrame === 'star' ? (
+              <polygon points={starPolygonPoints(node.x, node.y, node.width, node.height, node.starPoints ?? 5, node.starInnerRatio ?? 0.44)} />
+            ) : (
+              <rect x={node.x} y={node.y} width={node.width} height={node.height} rx={node.cornerRadius ?? 28} />
+            )}
+          </clipPath>
+        </defs>
+      ) : null;
       return (
         <React.Fragment key={node.id}>
           {balFilterEl}
+          {opMaskDef}
+          {clipDef}
           <image
             data-sym-layer-id={node.id}
             href={node.imageData}
@@ -1281,6 +1321,9 @@ export const ArtboardCanvas: React.FC = () => {
             y={node.y}
             width={node.width}
             height={node.height}
+            preserveAspectRatio={node.clipFrame ? 'xMidYMid slice' : undefined}
+            clipPath={node.clipFrame ? `url(#${clipId})` : undefined}
+            mask={opMaskAttr}
             opacity={node.opacity}
             transform={tf || undefined}
             style={style}

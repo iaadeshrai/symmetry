@@ -276,6 +276,10 @@ export interface BaseLayer {
   textOffset?: number; // 0..100 startOffset %
   // Optional SVG Linear Gradient Fill (Gradient Tool)
   fillGradient?: { angle: number; from: string; to: string };
+  // v3.6 Transparency Gradient Mode (SVG linear mask)
+  opacityGradient?: { enabled: boolean; angle: number; startOpacity: number; endOpacity: number };
+  // v3.6 Picture Frame Clip Shape (for image/pixel layers)
+  clipFrame?: 'rect' | 'ellipse' | 'star';
   // Pixel layer data (SVG image href dataURL)
   imageData?: string;
   // Custom imported stamp-tip brush rendering metadata

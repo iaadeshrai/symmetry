@@ -446,6 +446,31 @@ export const TypographyPanel: React.FC = () => {
                 <SectionHeader id="transform" title="Position & Transform" />
                 {openSec.transform && (
                   <div className="space-y-2 pb-1 text-[10px]">
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <label className="flex items-center justify-between h-7 px-2 rounded-full bg-black/15">
+                        <span className="text-[#8b95a5]">X</span>
+                        <input
+                          type="number"
+                          value={Math.round(layer.x)}
+                          onChange={(e) => updateLayer(layer.id, { x: Number(e.target.value) || 0 })}
+                          className="w-14 bg-transparent text-right font-mono outline-none"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between h-7 px-2 rounded-full bg-black/15">
+                        <span className="text-[#8b95a5]">Y</span>
+                        <input
+                          type="number"
+                          value={Math.round(layer.y)}
+                          onChange={(e) => updateLayer(layer.id, { y: Number(e.target.value) || 0 })}
+                          className="w-14 bg-transparent text-right font-mono outline-none"
+                        />
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#8b95a5] w-14">Rotate ±</span>
+                      <input type="range" min={-180} max={180} value={Math.round(layer.rotation)} onChange={(e) => updateLayer(layer.id, { rotation: Number(e.target.value) })} className="sym-slider flex-1" />
+                      <span className="font-mono w-9 text-right">{Math.round(layer.rotation)}°</span>
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="text-[#8b95a5] w-14">Kerning</span>
                       <input type="range" min={-50} max={150} value={layer.kerning ?? 0} onChange={(e) => updateLayer(layer.id, { kerning: Number(e.target.value) })} className="sym-slider flex-1" />

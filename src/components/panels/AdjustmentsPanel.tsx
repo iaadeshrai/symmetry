@@ -1,7 +1,8 @@
-﻿import React, { useRef } from 'react';
-import { ImagePlus, RotateCcw, FlipHorizontal2, FlipVertical2, Maximize2, Sparkles } from '../icons';
-import { BLEND_MODES, type BlendMode } from '../../types/symmetry';
+﻿import React, { useRef, useState } from 'react';
+import { ImagePlus, RotateCcw, FlipHorizontal2, FlipVertical2, Maximize2, Sparkles, Wand2 } from '../icons';
+import { BLEND_MODES, DEFAULT_FX, DEFAULT_STROKE, type BlendMode } from '../../types/symmetry';
 import { findLayerById, useSymmetryStore } from '../../state/useSymmetryStore';
+import { uid } from '../../state/sampleData';
 
 const FILTER_PRESETS = [
   { name: 'Original', fx: { brightness: 100, contrast: 100, saturate: 100, hueRotate: 0, sepia: 0, grayscale: 0, invert: 0, balRed: 0, balGreen: 0, balBlue: 0 } },
@@ -21,12 +22,102 @@ export const AdjustmentsPanel: React.FC = () => {
     activeDocId,
     selectedLayerId,
     updateLayer,
+    addLayer,
     setLayerBlendMode,
     flipSelectedLayer,
     importImageLayer,
+    primaryColor,
     showToast,
   } = useSymmetryStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [traceThresh, setTraceThresh] = useState(128);
+  const [tracing, setTracing] = useState(false);
+
+  const traceImageToVector = async () => {
+    if (!layer || !layer.imageData) {
+      showToast('Select an imported photo/image layer first');
+      return;
+    }
+    setTracing(true);
+    try {
+      const img = await new Promise<HTMLImageElement>((res, rej) => {
+        const el = new Image();
+        el.onload = () => res(el);
+        el.onerror = rej;
+        el.src = layer.imageData!;
+      });
+      const cols = 48;
+      const aspect = (img.naturalHeight || 1) / Math.max(1, img.naturalWidth || 1);
+      const rows = Math.max(16, Math.min(64, Math.round(cols * aspect)));
+      const canvas = document.createElement('canvas');
+      canvas.width = cols;
+      canvas.height = rows;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, cols, rows);
+      const pixels = ctx.getImageData(0, 0, cols, rows).data;
+      const cw = layer.width / cols;
+      const ch = layer.height / rows;
+      const rects: string[] = [];
+      for (let y = 0; y < rows; y++) {
+        let runStart = -1;
+        for (let x = 0; x <= cols; x++) {
+          let dark = false;
+          if (x < cols) {
+            const idx = (y * cols + x) * 4;
+            const alpha = pixels[idx + 3];
+            const lum = 0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2];
+            dark = alpha > 40 && lum < traceThresh;
+          }
+          if (dark && runStart === -1) runStart = x;
+          else if (!dark && runStart !== -1) {
+            const rx = (runStart * cw).toFixed(1);
+            const ry = (y * ch).toFixed(1);
+            const rw = ((x - runStart) * cw).toFixed(1);
+            const rh = (ch + 0.4).toFixed(1);
+            rects.push(`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}"/>`);
+            runStart = -1;
+          }
+        }
+      }
+      if (rects.length === 0) {
+        showToast('No dark contours found — raise Threshold');
+        return;
+      }
+      const ink = primaryColor === 'none' ? '#0f172a' : primaryColor;
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(layer.width)} ${Math.round(layer.height)}" width="${Math.round(layer.width)}" height="${Math.round(layer.height)}"><g fill="${ink}">${rects.join('')}</g></svg>`;
+      const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+      addLayer(
+        {
+          id: uid('trc'),
+          name: `${layer.name} (Traced SVG)`,
+          type: 'pixel',
+          visible: true,
+          locked: false,
+          opacity: 1,
+          noise: 0,
+          blendMode: 'normal',
+          tagColor: '#58EEFF',
+          x: layer.x + 20,
+          y: layer.y + 20,
+          width: layer.width,
+          height: layer.height,
+          rotation: 0,
+          fill: 'none',
+          stroke: { ...DEFAULT_STROKE, width: 0, color: 'none' },
+          fx: { ...DEFAULT_FX },
+          imageData: dataUrl,
+        },
+        'Image Trace to SVG',
+        true
+      );
+      showToast(`Traced ${rects.length} vector segments to SVG layer`);
+    } catch {
+      showToast('Image tracing failed on this layer');
+    } finally {
+      setTracing(false);
+    }
+  };
 
   const doc = docs.find((d) => d.id === activeDocId);
   const layer = doc ? findLayerById(doc.layers, selectedLayerId) : null;
@@ -444,6 +535,47 @@ export const AdjustmentsPanel: React.FC = () => {
               />
               <span className="font-mono w-8 text-right">{layer.skewY ?? 0}°</span>
             </div>
+          </div>
+
+          {/* v3.6 Image Tracing to Vector SVG + Quick Picture Frame Clip */}
+          <div className="sym-subcard rounded-2xl p-3 space-y-2">
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#58EEFF]">
+              <span className="flex items-center gap-1.5"><Wand2 className="w-3.5 h-3.5" /> Image Trace to Vector</span>
+              <span className="font-mono text-[#8b95a5]">{traceThresh}</span>
+            </div>
+            <input
+              type="range"
+              min={30}
+              max={235}
+              value={traceThresh}
+              onChange={(e) => setTraceThresh(Number(e.target.value))}
+              className="sym-slider w-full"
+            />
+            <button
+              disabled={tracing || !layer.imageData}
+              onClick={traceImageToVector}
+              className="w-full h-8 rounded-full bg-[#58EEFF] text-white text-[11px] font-medium active:scale-95 transition disabled:opacity-40"
+            >
+              {tracing ? 'Tracing…' : 'Trace Image to SVG Layer'}
+            </button>
+            {layer.type === 'pixel' && (
+              <div className="grid grid-cols-4 gap-1 pt-1">
+                {([
+                  [undefined, 'Free'],
+                  ['rect', 'Rect'],
+                  ['ellipse', 'Circle'],
+                  ['star', 'Star'],
+                ] as const).map(([val, lbl]) => (
+                  <button
+                    key={lbl}
+                    onClick={() => updateLayer(layer.id, { clipFrame: val, ...(val === 'rect' && !layer.cornerRadius ? { cornerRadius: 28 } : {}) }, true, `Frame: ${lbl}`)}
+                    className={`h-6 rounded-full text-[9.5px] transition ${layer.clipFrame === val ? 'bg-[#58EEFF] text-white' : 'bg-black/15'}`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

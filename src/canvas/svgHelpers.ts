@@ -137,10 +137,23 @@ export function serializeDocToSvg(doc: ArtboardDoc): string {
     if (!node.visible) return '';
     const tf = getLayerTransform(node);
     const filterParts = buildFxFilterList(node.fx, node.noise);
+    let maskAttr = '';
+    if (node.opacityGradient?.enabled) {
+      const gid = `opg_${node.id}`;
+      const mid = `opm_${node.id}`;
+      const rad = (node.opacityGradient.angle * Math.PI) / 180;
+      const x2 = Math.round(50 + 50 * Math.cos(rad));
+      const y2 = Math.round(50 + 50 * Math.sin(rad));
+      defs.push(
+        `<linearGradient id="${gid}" x1="0%" y1="0%" x2="${x2}%" y2="${y2}%"><stop offset="0%" stop-color="#fff" stop-opacity="${(node.opacityGradient.startOpacity / 100).toFixed(2)}"/><stop offset="100%" stop-color="#fff" stop-opacity="${(node.opacityGradient.endOpacity / 100).toFixed(2)}"/></linearGradient>`
+      );
+      defs.push(`<mask id="${mid}"><rect x="-200" y="-200" width="${doc.width + 400}" height="${doc.height + 400}" fill="url(#${gid})"/></mask>`);
+      maskAttr = ` mask="url(#${mid})"`;
+    }
     const style = `mix-blend-mode:${node.blendMode};${filterParts.length ? `filter:${filterParts.join(' ')};` : ''}`;
     const strokeDash = node.stroke.dashed ? ` stroke-dasharray="${Math.max(6, node.stroke.width * 3)} ${Math.max(6, node.stroke.width * 2.5)}"` : '';
     const strokeAttrs = `stroke="${node.stroke.color}" stroke-width="${node.stroke.width}" stroke-linecap="${node.stroke.cap}" stroke-linejoin="${node.stroke.join}"${strokeDash}`;
-    const common = `opacity="${node.opacity}"${tf ? ` transform="${tf}"` : ''} style="${style}"`;
+    const common = `opacity="${node.opacity}"${maskAttr}${tf ? ` transform="${tf}"` : ''} style="${style}"`;
 
     if (node.type === 'group') {
       const inner = (node.children || []).map(renderNode).join('\n');
@@ -174,7 +187,18 @@ export function serializeDocToSvg(doc: ArtboardDoc): string {
       return `<text id="${node.id}" fill="${node.fill}" font-family="${escapeXml(node.fontFamily || 'sans-serif')}" font-size="${node.fontSize ?? 44}" font-weight="${node.fontWeight ?? 700}" font-style="${node.italic ? 'italic' : 'normal'}" letter-spacing="${node.letterSpacing ?? 6}" ${common}><textPath href="#${pid}" startOffset="${node.textOffset ?? 50}%" text-anchor="middle">${escapeXml(applyTextCase(node.text || '', node.textCase))}</textPath></text>`;
     }
     if (node.type === 'pixel' && node.imageData) {
-      return `<image id="${node.id}" href="${node.imageData}" x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" ${common} />`;
+      let clipAttr = '';
+      if (node.clipFrame) {
+        const cid = `clp_${node.id}`;
+        const innerShape = node.clipFrame === 'ellipse'
+          ? `<ellipse cx="${node.x + node.width / 2}" cy="${node.y + node.height / 2}" rx="${node.width / 2}" ry="${node.height / 2}"/>`
+          : node.clipFrame === 'star'
+            ? `<polygon points="${starPolygonPoints(node.x, node.y, node.width, node.height, node.starPoints ?? 5, node.starInnerRatio ?? 0.44)}"/>`
+            : `<rect x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}" rx="${node.cornerRadius ?? 28}"/>`;
+        defs.push(`<clipPath id="${cid}">${innerShape}</clipPath>`);
+        clipAttr = ` clip-path="url(#${cid})" preserveAspectRatio="xMidYMid slice"`;
+      }
+      return `<image id="${node.id}" href="${node.imageData}" x="${node.x}" y="${node.y}" width="${node.width}" height="${node.height}"${clipAttr} ${common} />`;
     }
     return '';
   };

@@ -2,6 +2,17 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.6.0] — 2026-12-28
+### Added
+- **Image Tracing to Vector (`AdjustmentsPanel.tsx`):** Client-side raster → SVG vector silhouette tracer with adjustable threshold that inserts real editable vector shapes onto the artboard.
+- **Picture Frame Clipping (`AppearancePanel.tsx` & `ArtboardCanvas.tsx`):** Clip any image/pixel layer inside a **Rect**, **Circle**, or **Star** frame with adjustable Corner Radius (`R`).
+- **Corner Radius (`R`) on Shapes & Stars + Transparency Gradient Mode:** Added `Corner Radius (0–180 px)` for rects, picture frames, and stars, plus SVG `<mask>` **Transparency Gradient** (`Angle ±`, `Start %`, `End %`) on any layer.
+- **Typography Position & Transform (`TypographyPanel.tsx`):** Added direct `X`/`Y` position inputs and `Rotate ±` slider alongside Kerning, Tracking, Baseline, Shear, H/V Scale, and No Break.
+- **Hollow Stroke Ring & Remove Color (`ContextSubBar.tsx` & `ColourPanel.tsx`):** Stroke orb is now a hollow donut ring (empty transparent center), plus a dedicated **`Remove Colour / None` (`Ø`)** button to empty Fill or Stroke in one tap.
+- **Android APK bumped to `versionCode 9` / `versionName "3.6.0"`.**
+
+---
+
 ## [v3.5.0] — 2026-12-28
 ### Added
 - **Live Curve Energy Histogram & Meter (`AdjustmentsPanel.tsx`):** Upgraded the Curves graph with 24 live tonal histogram energy bars, gradient fill under the curve, computed **`Energy %`** readout pill & progress bar, and live **Shadows (`S`) / Midtones (`M`) / Highlights (`H`)** percentages.
