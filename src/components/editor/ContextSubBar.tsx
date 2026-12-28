@@ -164,7 +164,7 @@ export const ContextSubBar: React.FC = () => {
         <VerticalPillSlider
           value={strokeWidth}
           min={1}
-          max={48}
+          max={400}
           showAccentDash
           label={`Brush Size (${strokeWidth} pt)`}
           onChange={setStrokeWidth}
@@ -194,8 +194,8 @@ export const ContextSubBar: React.FC = () => {
             <div
               className="rounded-full transition-all duration-100"
               style={{
-                width: `${Math.max(12, Math.min(72, strokeWidth * 2.8))}px`,
-                height: `${Math.max(12, Math.min(72, strokeWidth * 2.8))}px`,
+                width: `${Math.max(10, Math.min(82, 10 + (strokeWidth / 400) * 72))}px`,
+                height: `${Math.max(10, Math.min(82, 10 + (strokeWidth / 400) * 72))}px`,
                 backgroundColor: primaryColor === 'none' ? '#58EEFF' : primaryColor,
                 opacity: brushOpacity / 100,
               }}

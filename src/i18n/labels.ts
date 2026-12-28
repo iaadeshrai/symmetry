@@ -17,7 +17,6 @@ export interface UiLabels {
     typography: string;
     layout: string;
     slice: string;
-    aiPro: string;
   };
   panels: {
     create: string;
@@ -33,7 +32,6 @@ export interface UiLabels {
     assets: string;
     history: string;
     slice: string;
-    aiPro: string;
     export: string;
     masterPages: string;
   };
@@ -76,7 +74,6 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
       typography: 'Type',
       layout: 'Layout',
       slice: 'Slice',
-      aiPro: 'AI Pro',
     },
     panels: {
       create: 'Create & Pages',
@@ -92,7 +89,6 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
       assets: 'Assets, Icons & QR',
       history: 'History',
       slice: 'Slices & Export',
-      aiPro: 'AI Pro Suite',
       export: 'Import / Export',
       masterPages: 'Master Pages',
     },
@@ -133,7 +129,6 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
       typography: 'टाइप',
       layout: 'लेआउट',
       slice: 'स्लाइस',
-      aiPro: 'AI प्रो',
     },
     panels: {
       create: 'क्रिएट और पेज',
@@ -149,7 +144,6 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
       assets: 'एसेट्स, आइकन व QR',
       history: 'हिस्ट्री',
       slice: 'स्लाइस व एक्सपोर्ट',
-      aiPro: 'AI प्रो सूट',
       export: 'इम्पोर्ट / एक्सपोर्ट',
       masterPages: 'मास्टर पेज',
     },

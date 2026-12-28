@@ -80,7 +80,7 @@ export const BrushPanel: React.FC = () => {
             const b: CustomBrush = {
               id: uid('brsh'),
               name: String(raw.name || baseName).slice(0, 32),
-              size: Math.max(1, Math.min(48, Number(raw.size) || 8)),
+              size: Math.max(1, Math.min(400, Number(raw.size) || 8)),
               opacity: Math.max(5, Math.min(100, Number(raw.opacity) || 90)),
               flow: Math.max(5, Math.min(100, Number(raw.flow) || 85)),
               stabilizer: Math.max(0, Math.min(100, Number(raw.stabilizer) || 35)),
@@ -356,8 +356,15 @@ export const BrushPanel: React.FC = () => {
       <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
         <div className="flex items-center gap-2 text-[10.5px]">
           <span className="text-[#8b95a5] w-16">Scale / Size</span>
-          <input type="range" min={1} max={48} value={brush.size} onChange={(e) => setBrush({ size: Number(e.target.value) })} className="sym-slider flex-1" />
-          <span className="font-mono text-white w-9 text-right">{brush.size}pt</span>
+          <input type="range" min={1} max={400} value={brush.size} onChange={(e) => setBrush({ size: Number(e.target.value) })} className="sym-slider flex-1" />
+          <input
+            type="number"
+            min={1}
+            max={400}
+            value={brush.size}
+            onChange={(e) => setBrush({ size: Math.max(1, Math.min(400, Number(e.target.value) || 1)) })}
+            className="w-11 h-6 px-1 rounded-full bg-black/15 font-mono text-[10px] text-center outline-none"
+          />
         </div>
         <div className="flex items-center gap-2 text-[10.5px]">
           <span className="text-[#8b95a5] w-16">Opacity</span>

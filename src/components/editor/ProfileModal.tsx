@@ -130,9 +130,9 @@ export const ProfileModal: React.FC = () => {
                           <button
                             key={p}
                             onClick={() => startOtpSignIn(`${p}.user@symmetry.studio`, `${p[0].toUpperCase()}${p.slice(1)} Designer`, p)}
-                            className="h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-[10px] capitalize transition"
+                            className="h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-[10px] transition"
                           >
-                            {p}
+                            {p === 'github' ? 'GitHub' : p === 'apple' ? 'Apple' : 'Google'}
                           </button>
                         ))}
                       </div>
@@ -237,7 +237,7 @@ export const ProfileModal: React.FC = () => {
                     <span className="text-xs font-mono">{billing.amountLabel}</span>
                   </div>
                   <p className="text-[10.5px] text-[#8b95a5]">
-                    No recurring subscription. Includes AI Pro suite, Batch Slices, High-DPI Export & Master Pages.
+                    No recurring subscription. Includes Batch Slices, High-DPI Export, Master Pages & Unlimited Custom Pages.
                   </p>
                   {billing.lifetimeActive && (
                     <div className="pt-1 flex items-center gap-1.5 text-emerald-500 text-[10.5px]">

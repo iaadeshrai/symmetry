@@ -30,7 +30,6 @@ const MODE_PANELS: Record<StudioMode, PanelId[]> = {
   typography: ['typography', 'layers', 'swatches', 'appearance', 'fx', 'history', 'export'],
   layout: ['masterPages', 'typography', 'layers', 'appearance', 'assets', 'swatches', 'export'],
   slice: ['slice', 'export', 'layers', 'appearance', 'history'],
-  aiPro: ['aiPro', 'layers', 'adjust', 'fx', 'assets', 'export'],
 };
 
 const ITEMS: { id: PanelId; labelKey: PanelId; icon: React.ReactNode }[] = [
@@ -46,7 +45,6 @@ const ITEMS: { id: PanelId; labelKey: PanelId; icon: React.ReactNode }[] = [
   { id: 'fx', labelKey: 'fx', icon: <Sparkles className="w-[16px] h-[16px]" /> },
   { id: 'assets', labelKey: 'assets', icon: <Boxes className="w-[16px] h-[16px]" /> },
   { id: 'slice', labelKey: 'slice', icon: <Scissors className="w-[16px] h-[16px]" /> },
-  { id: 'aiPro', labelKey: 'aiPro', icon: <Sparkles className="w-[16px] h-[16px]" /> },
   { id: 'history', labelKey: 'history', icon: <History className="w-[16px] h-[16px]" /> },
   { id: 'export', labelKey: 'export', icon: <Download className="w-[16px] h-[16px]" /> },
 ];

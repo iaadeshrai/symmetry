@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Copy, DeviceTablet, Plus, Trash2, Sparkles } from '../icons';
-import { IPAD_DEVICE_PRESETS } from '../../types/units';
+import { DOC_UNITS, IPAD_DEVICE_PRESETS, convertSizeToCanvasPx, type DocUnit } from '../../types/units';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 
 export const CreatePanel: React.FC = () => {
@@ -8,13 +8,23 @@ export const CreatePanel: React.FC = () => {
     docs,
     activeDocId,
     addArtboardPage,
+    resizeArtboard,
+    setDocColorSpace,
     duplicateActiveArtboardPage,
     switchArtboardPage,
     deleteArtboardPage,
     assignMasterPageToActive,
     openPanel,
     setNewDocOpen,
+    showToast,
   } = useSymmetryStore();
+
+  const [customName, setCustomName] = useState('');
+  const [unit, setUnit] = useState<DocUnit>('px');
+  const [dpi, setDpi] = useState<72 | 150 | 300>(300);
+  const [customW, setCustomW] = useState(1920);
+  const [customH, setCustomH] = useState(1080);
+  const [customCs, setCustomCs] = useState<'RGB' | 'CMYK'>('RGB');
 
   const doc = docs.find((d) => d.id === activeDocId);
   if (!doc) return null;
@@ -25,6 +35,25 @@ export const CreatePanel: React.FC = () => {
   const activeId = doc.activeArtboardId || boards[0].id;
   const activeBoard = boards.find((b) => b.id === activeId) || boards[0];
   const masters = doc.masterPages || [];
+
+  const pxOut = convertSizeToCanvasPx(customW, customH, unit, dpi);
+
+  const handleAddCustomPage = () => {
+    addArtboardPage({
+      name: customName.trim() || `Page ${boards.length + 1} (${customW}×${customH}${unit})`,
+      width: pxOut.width,
+      height: pxOut.height,
+      colorSpace: customCs,
+      background: '#ffffff',
+    });
+    setCustomName('');
+  };
+
+  const handleResizeActivePage = () => {
+    resizeArtboard(pxOut.width, pxOut.height);
+    setDocColorSpace(customCs);
+    showToast(`Resized page to ${pxOut.width}×${pxOut.height}px (${customCs})`);
+  };
 
   return (
     <div className="space-y-3">
@@ -42,6 +71,102 @@ export const CreatePanel: React.FC = () => {
         >
           <Copy className="w-3.5 h-3.5" /> Duplicate Screen
         </button>
+      </div>
+
+      {/* Custom Page Size Selector & Resizer */}
+      <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#58EEFF]">
+          <span>Custom Page Size</span>
+          <span className="font-mono text-[#8b95a5] normal-case">{pxOut.width}×{pxOut.height}px</span>
+        </div>
+
+        <input
+          value={customName}
+          onChange={(e) => setCustomName(e.target.value)}
+          placeholder="Custom page name (optional)"
+          className="w-full h-7 px-2.5 rounded-full bg-black/15 text-[10.5px] outline-none"
+        />
+
+        <div className="grid grid-cols-6 gap-0.5 p-0.5 rounded-full bg-black/15">
+          {DOC_UNITS.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              onClick={() => setUnit(u.id)}
+              className={`h-6 rounded-full text-[9.5px] font-mono transition ${
+                unit === u.id ? 'bg-[#58EEFF] text-white' : 'text-[#8b95a5]'
+              }`}
+            >
+              {u.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <label className="flex items-center justify-between h-7 px-2.5 rounded-full bg-black/15 text-[10px]">
+            <span className="text-[#8b95a5]">W</span>
+            <input
+              type="number"
+              step="any"
+              min={0.5}
+              value={customW}
+              onChange={(e) => setCustomW(Number(e.target.value) || 1)}
+              className="w-16 bg-transparent text-right font-mono outline-none"
+            />
+          </label>
+          <label className="flex items-center justify-between h-7 px-2.5 rounded-full bg-black/15 text-[10px]">
+            <span className="text-[#8b95a5]">H</span>
+            <input
+              type="number"
+              step="any"
+              min={0.5}
+              value={customH}
+              onChange={(e) => setCustomH(Number(e.target.value) || 1)}
+              className="w-16 bg-transparent text-right font-mono outline-none"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <select
+            value={dpi}
+            onChange={(e) => setDpi(Number(e.target.value) as 72 | 150 | 300)}
+            className="h-7 px-2.5 rounded-full bg-black/15 text-[10px] font-mono outline-none"
+          >
+            <option value={72}>72 DPI</option>
+            <option value={150}>150 DPI</option>
+            <option value={300}>300 DPI</option>
+          </select>
+          <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-full bg-black/15">
+            {(['RGB', 'CMYK'] as const).map((cs) => (
+              <button
+                key={cs}
+                type="button"
+                onClick={() => setCustomCs(cs)}
+                className={`h-6 rounded-full text-[9.5px] font-mono transition ${
+                  customCs === cs ? 'bg-[#58EEFF] text-white' : 'text-[#8b95a5]'
+                }`}
+              >
+                {cs}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            onClick={handleAddCustomPage}
+            className="h-7 rounded-full bg-[#58EEFF] text-white text-[10.5px] font-medium active:scale-95 transition"
+          >
+            + Add Page
+          </button>
+          <button
+            onClick={handleResizeActivePage}
+            className="h-7 rounded-full bg-white/[0.10] hover:bg-[#58EEFF] hover:!text-white text-[10.5px] font-medium active:scale-95 transition"
+          >
+            Resize Active
+          </button>
+        </div>
       </div>
 
       {/* iPad & Tablet Device Presets */}
@@ -95,7 +220,7 @@ export const CreatePanel: React.FC = () => {
               >
                 <span className="truncate">{idx + 1}. {b.name}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[9px] font-mono opacity-75">{b.colorSpace}</span>
+                  <span className="text-[9px] font-mono opacity-75">{b.width}×{b.height}</span>
                   {boards.length > 1 && (
                     <button
                       onClick={(e) => {

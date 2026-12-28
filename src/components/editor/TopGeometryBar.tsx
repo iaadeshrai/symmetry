@@ -93,14 +93,6 @@ export const TopGeometryBar: React.FC = () => {
             </button>
           </>
         )}
-        {mode === 'aiPro' && (
-          <button
-            onClick={() => openPanel('aiPro')}
-            className="h-6 px-2.5 rounded-full bg-[#58EEFF]/20 hover:bg-[#58EEFF] text-[10px] font-medium text-[#58EEFF] hover:text-white transition mr-0.5"
-          >
-            AI Pro Tools
-          </button>
-        )}
         {mode === 'slice' && (
           <button
             onClick={() => openPanel('slice')}

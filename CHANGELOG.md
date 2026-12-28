@@ -2,6 +2,18 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.1.0] — 2026-12-28
+### Added
+- **Inline Custom Page Size Creator & Resizer (`CreatePanel.tsx`):** Select custom `W × H`, unit (`px`, `in`, `cm`, `mm`, `ft`, `pt`), `DPI` (`72/150/300`), `RGB/CMYK`, and page name to either `+ Add Page` or `Resize Active` directly inside the Create drawer.
+- **Brush Size Expanded to `400 pt`:** Raised maximum brush/stroke size from `48 pt` to **`400 pt`** across `BrushPanel`, `ContextSubBar` vertical capsule slider, `.symbrush` importer, and store clamp, plus a direct numeric input box.
+
+### Changed / Removed
+- **Removed `AI Pro` tab & panel** for a cleaner 6-tab toolbar (`Create`, `Vector`, `Pixel`, `Type`, `Layout`, `Slice`).
+- **UI Polish:** Lowered `FloatingDrawer` (`top-[98px]`) so it never overlaps `TopGeometryBar` snapping controls on tablet widths, fixed `<select>` vertical text centering, and fixed `GitHub` button casing in `ProfileModal`.
+- **Android APK bumped to `versionCode 4` / `versionName "3.1.0"`.**
+
+---
+
 ## [v3.0.0] — 2026-12-28
 ### Added
 - **7 Separate Studio Module Tabs (preserving v2 Liquid Glass UI):** `Create`, `Vector`, `Pixel`, `Type`, `Layout`, `Slice`, and `AI Pro` with Framer Motion spring-physics pill transitions and directional artboard animation.

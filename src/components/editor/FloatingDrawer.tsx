@@ -8,7 +8,6 @@ import { DraggableBox } from './DraggableBox';
 import { CreatePanel } from '../panels/CreatePanel';
 import { MasterPagesPanel } from '../panels/MasterPagesPanel';
 import { SlicePanel } from '../panels/SlicePanel';
-import { AiProPanel } from '../panels/AiProPanel';
 import { LayersPanel } from '../panels/LayersPanel';
 import { ColourPanel } from '../panels/ColourPanel';
 import { FxPanel } from '../panels/FxPanel';
@@ -30,7 +29,6 @@ export const FloatingDrawer: React.FC = () => {
       case 'create': return <CreatePanel />;
       case 'masterPages': return <MasterPagesPanel />;
       case 'slice': return <SlicePanel />;
-      case 'aiPro': return <AiProPanel />;
       case 'layers': return <LayersPanel />;
       case 'colour': return <ColourPanel initialMode="wheel" />;
       case 'swatches': return <ColourPanel initialMode="swatches" />;
@@ -52,7 +50,7 @@ export const FloatingDrawer: React.FC = () => {
         <DraggableBox
           offset={floats.drawer}
           onChange={(p) => setFloatOffset('drawer', p)}
-          className="fixed right-[70px] top-[64px] z-35 w-[274px] max-w-[calc(100vw-140px)] max-h-[calc(100vh-76px)] flex"
+          className="fixed right-[70px] top-[98px] z-35 w-[274px] max-w-[calc(100vw-140px)] max-h-[calc(100vh-112px)] flex"
         >
           <motion.section
             key={drawer.activePanel}
@@ -60,7 +58,7 @@ export const FloatingDrawer: React.FC = () => {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 18, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="sym-panel w-full max-h-[calc(100vh-76px)] rounded-[26px] flex flex-col overflow-hidden"
+            className="sym-panel w-full max-h-[calc(100vh-112px)] rounded-[26px] flex flex-col overflow-hidden"
           >
             {/* Draggable 6-Dot Header */}
             <div className="sym-drag-handle pt-1.5 pb-1.5 px-3.5 border-b border-white/[0.10] shrink-0 select-none">

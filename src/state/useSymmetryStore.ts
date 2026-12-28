@@ -1487,7 +1487,6 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         typography: 'text',
         layout: 'table',
         slice: 'crop',
-        aiPro: 'move',
       };
       const defaultPanelByMode: Record<StudioMode, PanelId> = {
         create: 'create',
@@ -1496,7 +1495,6 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         typography: 'typography',
         layout: 'masterPages',
         slice: 'slice',
-        aiPro: 'aiPro',
       };
       const curDrawer = get().drawer;
       set({
@@ -1515,7 +1513,6 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         typography: 'Typography Studio',
         layout: 'Layout & Masters Studio',
         slice: 'Slice & Export Studio',
-        aiPro: 'AI Pro Suite',
       };
       get().showToast(`${names[mode]} active`);
     },
@@ -1771,7 +1768,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     },
 
     setStrokeWidth: (w) => {
-      const clamped = Math.max(0, Math.min(48, w));
+      const clamped = Math.max(0, Math.min(400, w));
       set({ strokeWidth: clamped });
       const { activeDocId, selectedLayerId } = get();
       if (activeDocId && selectedLayerId) {

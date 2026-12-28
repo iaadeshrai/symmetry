@@ -6,7 +6,6 @@ import {
   Type,
   LayoutGrid,
   Scissors,
-  Sparkles,
   Grid3x3,
   AlignBottom,
   AlignCenterHorizontal,
@@ -42,7 +41,6 @@ const MODE_DEFS: { id: StudioMode; icon: React.ReactNode }[] = [
   { id: 'typography', icon: <Type className="w-3.5 h-3.5" /> },
   { id: 'layout', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
   { id: 'slice', icon: <Scissors className="w-3.5 h-3.5" /> },
-  { id: 'aiPro', icon: <Sparkles className="w-3.5 h-3.5" /> },
 ];
 
 export const TopBar: React.FC = () => {
@@ -241,7 +239,7 @@ export const TopBar: React.FC = () => {
               onClick={() => { setNewDocOpen(true); setMenuOpen(false); }}
               className="w-full h-8 px-2.5 rounded-full text-[12px] text-left text-[#dce3ed] hover:bg-white/10 flex items-center gap-2"
             >
-              <Sparkles className="w-3.5 h-3.5" /> New Artboard
+              <Plus className="w-3.5 h-3.5" /> New Artboard
             </button>
             <button
               onClick={() => { resetViewport(0.56); setMenuOpen(false); }}

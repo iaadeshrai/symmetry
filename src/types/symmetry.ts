@@ -4,8 +4,7 @@
   | 'pixel'
   | 'typography'
   | 'layout'
-  | 'slice'
-  | 'aiPro';
+  | 'slice';
 
 export type SymmetryGuide = 'none' | 'vertical' | 'horizontal' | 'quad';
 
@@ -71,7 +70,6 @@ export type PanelId =
   | 'assets'
   | 'history'
   | 'slice'
-  | 'aiPro'
   | 'masterPages'
   | 'export';
 

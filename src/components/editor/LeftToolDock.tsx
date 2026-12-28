@@ -55,7 +55,6 @@ const MODE_TOOLS: Record<StudioMode, ToolId[]> = {
   typography: ['move', 'text', 'textPath', 'table', 'rect', 'measure', 'eyedropper', 'hand', 'zoom'],
   layout: ['move', 'artboard', 'text', 'textPath', 'table', 'placeImage', 'rect', 'ellipse', 'measure', 'perspective', 'crop', 'hand', 'zoom'],
   slice: ['move', 'crop', 'artboard', 'measure', 'hand', 'zoom'],
-  aiPro: ['move', 'selBrush', 'marquee', 'lasso', 'placeImage', 'inpaint', 'eyedropper', 'hand', 'zoom'],
 };
 
 const TOOLS: { id: ToolId; label: string; icon: React.ReactNode }[] = [
@@ -199,7 +198,7 @@ export const LeftToolDock: React.FC = () => {
         updateLayer(lyr.id, { fx: { ...lyr.fx, saturate: Math.min(200, (lyr.fx.saturate ?? 100) + 18) } }, true, 'Sponge +18%');
         showToast('Sponge: boosted saturation');
       } else {
-        openPanel(id === 'inpaint' ? 'aiPro' : 'adjust');
+        openPanel('adjust');
         showToast(`${TOOLS.find((t) => t.id === id)?.label || id} active`);
       }
       setTool(id);
