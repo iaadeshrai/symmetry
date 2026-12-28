@@ -2,6 +2,17 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.0.0] — 2026-12-28
+### Added
+- **Real Native Unity Ads SDK Connected (`com.unity3d.ads:unity-ads:4.12.5`):**
+  - Connected Unity Cloud Dashboard project **`Symmetry Design`** (`492eb29e-60f2-4134-9253-3572b11f5d21`).
+  - Configured real numeric **Android Game ID `800563114`**, Banner placement **`BP_Banner_Android`** (Home-page-only native `BannerView`), and Interstitial placement **`BP_Interstitial_Android`** (first Home launch + every 30 min).
+  - Added native Android JS bridge `window.SymmetryUnityAds` in `MainActivity.java` with `ACCESS_NETWORK_STATE` permission.
+  - Default `testMode: true` until Google Play Store ID is linked on `cloud.unity.com` (toggleable in Settings). Automatically disabled for `₹499` Lifetime Pro users.
+- **Android APK bumped to `versionCode 13` / `versionName "4.0.0"`.**
+
+---
+
 ## [v3.9.0] — 2026-12-28
 ### Changed
 - **Default Theme Primary Color → `#94FF9B`:** Switched theme primary accent across `index.css`, `useSymmetryStore` (`symmetry-studio-accent-v3` key so existing sessions pick it up immediately), and `Overlays` presets/reset — with automatic high-contrast `#06141a` text on active mint-green pills.

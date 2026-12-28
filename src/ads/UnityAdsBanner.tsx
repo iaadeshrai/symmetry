@@ -1,18 +1,34 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, X } from '../components/icons';
 import { useSymmetryStore } from '../state/useSymmetryStore';
 import { loadUnityAdsConfig } from './unityAdsConfig';
 
 /**
  * Home-Page-Only Unity Ads Banner Slot.
+ * Uses real native com.unity3d.ads.BannerView on Android (Game ID 800563114, BP_Banner_Android),
+ * and shows a clean Liquid Glass preview strip on Web browsers.
  * Automatically hidden on Editor views and completely removed when Lifetime Pro (₹499) is active.
  */
 export const UnityAdsBanner: React.FC = () => {
   const { billing, setProfileOpen } = useSymmetryStore();
-  const [dismissed, setDismissed] = React.useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const cfg = loadUnityAdsConfig();
+  const hasNative = typeof window !== 'undefined' && Boolean(window.SymmetryUnityAds?.isAvailable?.());
 
-  if (billing.lifetimeActive || !cfg.enabled || dismissed) return null;
+  useEffect(() => {
+    if (!hasNative) return;
+    if (billing.lifetimeActive || !cfg.enabled || dismissed) {
+      window.SymmetryUnityAds?.hideBanner();
+      return;
+    }
+    window.SymmetryUnityAds?.showBanner(cfg.bannerPlacementId);
+    return () => {
+      window.SymmetryUnityAds?.hideBanner();
+    };
+  }, [hasNative, billing.lifetimeActive, cfg.enabled, cfg.bannerPlacementId, dismissed]);
+
+  // On Android native SDK renders its own real BannerView at the bottom; avoid double banner overlay
+  if (hasNative || billing.lifetimeActive || !cfg.enabled || dismissed) return null;
 
   const isLive = Boolean(cfg.gameIdAndroid.trim()) && !cfg.testMode;
 
@@ -29,13 +45,11 @@ export const UnityAdsBanner: React.FC = () => {
                 Ad · Unity
               </span>
               <span className="text-[9px] font-mono opacity-60 truncate">
-                {isLive ? cfg.bannerPlacementId : `${cfg.bannerPlacementId} (Test)`}
+                {isLive ? cfg.bannerPlacementId : `${cfg.bannerPlacementId} (${cfg.gameIdAndroid})`}
               </span>
             </div>
             <div className="text-[11px] font-medium truncate">
-              {isLive
-                ? `Unity Ads Live · Game ID ${cfg.gameIdAndroid}`
-                : 'Remove all ads forever — ₹499 One-Time'}
+              Remove all ads forever — ₹499 One-Time
             </div>
           </div>
         </div>

@@ -23,6 +23,11 @@ export const UnityInterstitialPopup: React.FC = () => {
     } catch {
       /* ignore */
     }
+    // Use real native Unity Ads SDK on Android APK when available
+    if (typeof window !== 'undefined' && window.SymmetryUnityAds?.isAvailable?.()) {
+      window.SymmetryUnityAds.showInterstitial(cfg.interstitialPlacementId);
+      return;
+    }
     setCountdown(5);
     setOpen(true);
   };

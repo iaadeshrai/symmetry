@@ -7,14 +7,29 @@ export interface UnityAdsConfig {
   interstitialIntervalMs: number; // default: 30 minutes
 }
 
-const KEY = 'symmetry-unity-ads-v1';
+export interface NativeUnityAdsBridge {
+  isAvailable: () => boolean;
+  isInitialized?: () => boolean;
+  init?: (gameId: string, testMode: boolean) => void;
+  showBanner: (placementId: string) => void;
+  hideBanner: () => void;
+  showInterstitial: (placementId: string) => void;
+}
+
+declare global {
+  interface Window {
+    SymmetryUnityAds?: NativeUnityAdsBridge;
+  }
+}
+
+const KEY = 'symmetry-unity-ads-v2';
 
 export const DEFAULT_UNITY_ADS_CONFIG: UnityAdsConfig = {
   enabled: true,
-  testMode: true,
-  gameIdAndroid: '', // Set your real Unity Cloud Dashboard Android Game ID here
-  bannerPlacementId: 'Banner_Android',
-  interstitialPlacementId: 'Interstitial_Android',
+  testMode: true, // Switch OFF in Settings once Google Play Store ID is linked on cloud.unity.com
+  gameIdAndroid: '800563114',
+  bannerPlacementId: 'BP_Banner_Android',
+  interstitialPlacementId: 'BP_Interstitial_Android',
   interstitialIntervalMs: 30 * 60 * 1000, // 30 minutes
 };
 
@@ -36,6 +51,13 @@ export function loadUnityAdsConfig(): UnityAdsConfig {
 export function saveUnityAdsConfig(cfg: UnityAdsConfig): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(cfg));
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (window.SymmetryUnityAds?.init && cfg.gameIdAndroid.trim()) {
+      window.SymmetryUnityAds.init(cfg.gameIdAndroid.trim(), cfg.testMode);
+    }
   } catch {
     /* ignore */
   }
