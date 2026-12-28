@@ -36,7 +36,7 @@ import { cloneLayers, uid } from './sampleData';
 
 const STORAGE_KEY = 'symmetry-studio-docs-v4';
 const THEME_KEY = 'symmetry-studio-theme-v2';
-const ACCENT_KEY = 'symmetry-studio-accent-v2';
+const ACCENT_KEY = 'symmetry-studio-accent-v3';
 const GLASS_KEY = 'symmetry-studio-glass-v3';
 const BRUSHES_KEY = 'symmetry-studio-brushes-v1';
 const FONTS_KEY = 'symmetry-studio-fonts-v1';
@@ -274,8 +274,8 @@ function loadAccent(): string {
       return saved;
     }
   } catch { /* ignore */ }
-  applyAccentToRoot('#0055FF');
-  return '#0055FF';
+  applyAccentToRoot('#94FF9B');
+  return '#94FF9B';
 }
 
 function loadTheme(): ThemeMode {

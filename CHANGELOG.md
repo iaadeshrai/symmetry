@@ -2,6 +2,13 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.9.0] — 2026-12-28
+### Changed
+- **Default Theme Primary Color → `#94FF9B`:** Switched theme primary accent across `index.css`, `useSymmetryStore` (`symmetry-studio-accent-v3` key so existing sessions pick it up immediately), and `Overlays` presets/reset — with automatic high-contrast `#06141a` text on active mint-green pills.
+- **Android APK bumped to `versionCode 12` / `versionName "3.9.0"`.**
+
+---
+
 ## [v3.8.0] — 2026-12-28
 ### Added
 - **Payee Name `Symmetry Design` & Card Auth 3DS Flow (`ProfileModal.tsx`):** Updated Billing checkout to prominently display **`Symmetry Design`** and added a **Card Auth (`₹499`)** option with formatted card number, Luhn validation, expiry (`MM/YY`), CVV, and in-memory-only 3DS OTP verification (clears card fields immediately, clearly labeled Sandbox mode until live Razorpay/Stripe backend keys are connected).

@@ -1,11 +1,11 @@
 ﻿@import "tailwindcss";
 
 :root {
-  --sym-primary: #0055FF;
-  --sym-primary-hover: #256eff;
-  --sym-primary-soft: rgba(0, 85, 255, 0.20);
-  --sym-primary-glow: rgba(0, 85, 255, 0.45);
-  --sym-on-primary: #ffffff;
+  --sym-primary: #94FF9B;
+  --sym-primary-hover: #7ef786;
+  --sym-primary-soft: rgba(148, 255, 155, 0.22);
+  --sym-primary-glow: rgba(148, 255, 155, 0.45);
+  --sym-on-primary: #06141a;
   /* User's Exact Default Glass Spec: Light -41°/12% · Refraction 100 · Depth 88 · Dispersion 36 · Frost 25 · Splay 28 · Stroke 0 */
   --sym-bg: #080b10;
   --sym-surface: rgba(18, 22, 32, 0.24);

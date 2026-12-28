@@ -3,7 +3,7 @@ import { X, Keyboard, Sliders, Sun, Moon, RotateCcw } from '../icons';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { loadUnityAdsConfig, saveUnityAdsConfig } from '../../ads/unityAdsConfig';
 
-const ACCENT_PRESETS = ['#0055FF', '#58EEFF', '#EB653F', '#4ADE80', '#A78BFA', '#F43F5E'];
+const ACCENT_PRESETS = ['#94FF9B', '#0055FF', '#58EEFF', '#EB653F', '#A78BFA', '#F43F5E'];
 
 export const Overlays: React.FC = () => {
   const {
@@ -77,7 +77,7 @@ export const Overlays: React.FC = () => {
               ))}
             </div>
             <div className="pt-2.5 border-t border-white/[0.10] flex items-center justify-between text-[10.5px] text-[#8b95a5]">
-              <span>Symmetry v3.8.0</span>
+              <span>Symmetry v3.9.0</span>
               <span className="font-medium text-[#58EEFF]">by @iaadeshrai</span>
             </div>
           </div>
@@ -232,7 +232,7 @@ export const Overlays: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-wider text-[#8b95a5]">UI Primary Color</span>
                 <button
-                  onClick={() => setAccentColor('#0055FF')}
+                  onClick={() => setAccentColor('#94FF9B')}
                   className="text-[10px] text-[#58EEFF] hover:opacity-80"
                 >
                   Reset
@@ -365,7 +365,7 @@ export const Overlays: React.FC = () => {
             </div>
 
             <p className="text-[10.5px] text-[#7c8797]">
-              Symmetry v3.8.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
+              Symmetry v3.9.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
             </p>
           </div>
         </div>
