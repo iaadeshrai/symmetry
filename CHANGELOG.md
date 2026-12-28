@@ -2,6 +2,13 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.5.0] — 2026-12-28
+### Added
+- **Live Curve Energy Histogram & Meter (`AdjustmentsPanel.tsx`):** Upgraded the Curves graph with 24 live tonal histogram energy bars, gradient fill under the curve, computed **`Energy %`** readout pill & progress bar, and live **Shadows (`S`) / Midtones (`M`) / Highlights (`H`)** percentages.
+- **Android APK bumped to `versionCode 8` / `versionName "3.5.0"`.**
+
+---
+
 ## [v3.4.0] — 2026-12-28
 ### Added
 - **Lifetime One-Time Price Set to `₹499` + Direct UPI Owner Payment (`ProfileModal.tsx`):** Updated default one-time price to **`₹499`**, added **`Direct UPI (₹499)`** as default payment option with configurable UPI ID, live scannable `upi://pay` QR code, UPI app deep-link button, Copy ID, and optional UTR / Transaction ID field.

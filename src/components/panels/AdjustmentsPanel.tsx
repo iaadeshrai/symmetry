@@ -273,20 +273,95 @@ export const AdjustmentsPanel: React.FC = () => {
             </div>
           </div>
 
-          {/* v3.0 Levels, Curves & HSL Lightness */}
+          {/* v3.5 Levels, Curves, HSL Lightness & Live Curve Energy */}
+          {(() => {
+            const black = layer.fx.levelsBlack ?? 0;
+            const white = layer.fx.levelsWhite ?? 255;
+            const mid = layer.fx.curvesMid ?? 0;
+            const light = layer.fx.lightness ?? 0;
+            const y0 = Math.max(2, Math.min(62, 62 - black * 0.48));
+            const yMid = Math.max(2, Math.min(62, 31 - mid * 0.56 - light * 0.25));
+            const y1 = Math.max(2, Math.min(62, (255 - white) * 0.35 + (light < 0 ? -light * 0.25 : 0)));
+            const curveD = `M 0 ${y0.toFixed(1)} Q 90 ${yMid.toFixed(1)} 180 ${y1.toFixed(1)}`;
+            const areaD = `${curveD} L 180 64 L 0 64 Z`;
+            // Integrate normalized area under quadratic curve for Curve Energy %
+            const samples = 24;
+            let energySum = 0;
+            const bars: number[] = [];
+            for (let i = 0; i < samples; i++) {
+              const t = i / (samples - 1);
+              const inv = 1 - t;
+              const y = inv * inv * y0 + 2 * inv * t * yMid + t * t * y1;
+              const norm = Math.max(0, Math.min(1, (64 - y) / 64));
+              // Bell-shaped tonal density weighted by active curve lift
+              const tonal = Math.exp(-Math.pow((t - 0.5 + light * 0.004) / 0.34, 2));
+              const h = Math.max(4, Math.min(58, Math.round((norm * 0.65 + tonal * 0.35) * 58)));
+              bars.push(h);
+              energySum += norm;
+            }
+            const energyPct = Math.round((energySum / samples) * 100);
+            const shadowsPct = Math.round(((64 - y0) / 64) * 100);
+            const midPct = Math.round(((64 - yMid) / 64) * 100);
+            const highPct = Math.round(((64 - y1) / 64) * 100);
+
+            return (
+              <div className="sym-subcard rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Levels, Curves & Energy</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#58EEFF]/15 text-[#58EEFF]">
+                    Energy {energyPct}%
+                  </span>
+                </div>
+
+                <div className="flex justify-center py-0.5">
+                  <svg width="100%" height="64" viewBox="0 0 180 64" preserveAspectRatio="none" className="rounded-xl bg-black/25 overflow-hidden">
+                    <defs>
+                      <linearGradient id="symCurveEnergyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="var(--sym-primary)" stopOpacity="0.48" />
+                        <stop offset="100%" stopColor="var(--sym-primary)" stopOpacity="0.04" />
+                      </linearGradient>
+                    </defs>
+                    {/* Live Tonal Histogram Energy Bars */}
+                    {bars.map((h, i) => (
+                      <rect
+                        key={i}
+                        x={i * (180 / samples) + 1}
+                        y={64 - h}
+                        width={180 / samples - 2}
+                        height={h}
+                        rx="1.5"
+                        fill="var(--sym-primary)"
+                        opacity={0.18 + (h / 58) * 0.25}
+                      />
+                    ))}
+                    <line x1="0" y1="64" x2="180" y2="0" stroke="rgba(255,255,255,0.22)" strokeDasharray="3 3" />
+                    <path d={areaD} fill="url(#symCurveEnergyGrad)" />
+                    <path d={curveD} fill="none" stroke="var(--sym-primary)" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                {/* Live Curve Energy Meter Bar + S/M/H Breakdown */}
+                <div className="space-y-1">
+                  <div className="w-full h-1.5 rounded-full bg-black/20 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-150"
+                      style={{
+                        width: `${energyPct}%`,
+                        background: 'linear-gradient(90deg, #58EEFF 0%, var(--sym-primary) 100%)',
+                      }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 text-[9.5px] font-mono text-center opacity-80">
+                    <span className="py-0.5 rounded-full bg-black/15">S {shadowsPct}%</span>
+                    <span className="py-0.5 rounded-full bg-black/15">M {midPct}%</span>
+                    <span className="py-0.5 rounded-full bg-black/15">H {highPct}%</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="sym-subcard rounded-2xl p-3 space-y-2">
-            <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Levels, Curves & HSL</div>
-            <div className="flex justify-center py-1">
-              <svg width="180" height="58" viewBox="0 0 180 58" className="rounded-lg bg-black/20">
-                <line x1="0" y1="58" x2="180" y2="0" stroke="rgba(255,255,255,0.22)" strokeDasharray="3 3" />
-                <path
-                  d={`M 0 ${58 - ((layer.fx.levelsBlack ?? 0) * 0.4)} Q 90 ${29 - (layer.fx.curvesMid ?? 0) * 0.5} 180 ${((255 - (layer.fx.levelsWhite ?? 255)) * 0.3)}`}
-                  fill="none"
-                  stroke="#58EEFF"
-                  strokeWidth="2.2"
-                />
-              </svg>
-            </div>
             <div className="flex items-center gap-2 text-[10.5px]">
               <span className="text-[#8b95a5] w-14">Curve</span>
               <input
