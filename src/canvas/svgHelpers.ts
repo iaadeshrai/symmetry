@@ -66,6 +66,11 @@ export function getLayerTransform(layer: LayerNode): string {
     const sy = layer.flipY ? -1 : 1;
     parts.push(`translate(${cx} ${cy}) scale(${sx} ${sy}) translate(${-cx} ${-cy})`);
   }
+  if (layer.skewX || layer.skewY) {
+    const kx = layer.skewX ?? 0;
+    const ky = layer.skewY ?? 0;
+    parts.push(`translate(${cx} ${cy}) skewX(${kx}) skewY(${ky}) translate(${-cx} ${-cy})`);
+  }
   return parts.join(' ');
 }
 

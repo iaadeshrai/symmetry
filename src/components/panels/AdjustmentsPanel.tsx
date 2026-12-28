@@ -256,6 +256,119 @@ export const AdjustmentsPanel: React.FC = () => {
               />
               <span className="font-mono text-white w-8 text-right">{layer.fx.blurEnabled ? layer.fx.blurRadius : 0}</span>
             </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Sharpen</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={layer.fx.sharpen ?? 0}
+                onChange={(e) => {
+                  const sh = Number(e.target.value);
+                  patchFx({ sharpen: sh, contrast: Math.min(150, 100 + Math.round(sh * 0.35)) });
+                }}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono text-white w-8 text-right">{layer.fx.sharpen ?? 0}</span>
+            </div>
+          </div>
+
+          {/* v3.0 Levels, Curves & HSL Lightness */}
+          <div className="sym-subcard rounded-2xl p-3 space-y-2">
+            <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Levels, Curves & HSL</div>
+            <div className="flex justify-center py-1">
+              <svg width="180" height="58" viewBox="0 0 180 58" className="rounded-lg bg-black/20">
+                <line x1="0" y1="58" x2="180" y2="0" stroke="rgba(255,255,255,0.22)" strokeDasharray="3 3" />
+                <path
+                  d={`M 0 ${58 - ((layer.fx.levelsBlack ?? 0) * 0.4)} Q 90 ${29 - (layer.fx.curvesMid ?? 0) * 0.5} 180 ${((255 - (layer.fx.levelsWhite ?? 255)) * 0.3)}`}
+                  fill="none"
+                  stroke="#58EEFF"
+                  strokeWidth="2.2"
+                />
+              </svg>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Curve</span>
+              <input
+                type="range"
+                min={-40}
+                max={40}
+                value={layer.fx.curvesMid ?? 0}
+                onChange={(e) => {
+                  const mid = Number(e.target.value);
+                  patchFx({ curvesMid: mid, brightness: Math.max(50, Math.min(150, 100 + Math.round(mid * 0.7))) });
+                }}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-8 text-right">{layer.fx.curvesMid ?? 0}</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Black</span>
+              <input
+                type="range"
+                min={0}
+                max={60}
+                value={layer.fx.levelsBlack ?? 0}
+                onChange={(e) => {
+                  const b = Number(e.target.value);
+                  patchFx({ levelsBlack: b, contrast: Math.min(150, 100 + Math.round(b * 0.55)) });
+                }}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-8 text-right">{layer.fx.levelsBlack ?? 0}</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Lightness</span>
+              <input
+                type="range"
+                min={-50}
+                max={50}
+                value={layer.fx.lightness ?? 0}
+                onChange={(e) => {
+                  const l = Number(e.target.value);
+                  patchFx({ lightness: l, brightness: Math.max(50, Math.min(150, 100 + l)) });
+                }}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-8 text-right">{layer.fx.lightness ?? 0}</span>
+            </div>
+          </div>
+
+          {/* v3.0 Perspective / Mesh Warp (SkewX / SkewY) */}
+          <div className="sym-subcard rounded-2xl p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Perspective / Mesh Warp</span>
+              <button
+                onClick={() => updateLayer(layer.id, { skewX: 0, skewY: 0 }, true, 'Reset Warp')}
+                className="text-[9.5px] text-[#8b95a5] hover:text-[#58EEFF]"
+              >
+                Reset
+              </button>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Skew X</span>
+              <input
+                type="range"
+                min={-40}
+                max={40}
+                value={layer.skewX ?? 0}
+                onChange={(e) => updateLayer(layer.id, { skewX: Number(e.target.value) })}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-8 text-right">{layer.skewX ?? 0}°</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="text-[#8b95a5] w-14">Skew Y</span>
+              <input
+                type="range"
+                min={-40}
+                max={40}
+                value={layer.skewY ?? 0}
+                onChange={(e) => updateLayer(layer.id, { skewY: Number(e.target.value) })}
+                className="sym-slider flex-1"
+              />
+              <span className="font-mono w-8 text-right">{layer.skewY ?? 0}°</span>
+            </div>
           </div>
         </>
       )}

@@ -11,6 +11,8 @@ export const Overlays: React.FC = () => {
     settingsOpen,
     setSettingsOpen,
     theme,
+    language,
+    setLanguage,
     toggleTheme,
     accentColor,
     setAccentColor,
@@ -73,7 +75,7 @@ export const Overlays: React.FC = () => {
               ))}
             </div>
             <div className="pt-2.5 border-t border-white/[0.10] flex items-center justify-between text-[10.5px] text-[#8b95a5]">
-              <span>Symmetry v2.0</span>
+              <span>Symmetry v3.0.0</span>
               <span className="font-medium text-[#58EEFF]">by @iaadeshrai</span>
             </div>
           </div>
@@ -114,6 +116,24 @@ export const Overlays: React.FC = () => {
               </span>
               <span className="text-[11px] text-[#58EEFF]">{theme === 'dark' ? 'Night Glass' : 'Day Glass'}</span>
             </button>
+
+            {/* Quick Hindi / English Switch */}
+            <div className="w-full h-9 px-3 rounded-full sym-subcard flex items-center justify-between text-xs">
+              <span>Language / भाषा</span>
+              <div className="flex gap-1">
+                {([['en', 'EN'], ['hi', 'हिं']] as const).map(([code, lbl]) => (
+                  <button
+                    key={code}
+                    onClick={() => setLanguage(code)}
+                    className={`px-2.5 h-6 rounded-full text-[10.5px] transition ${
+                      language === code ? 'bg-[#58EEFF] text-white' : 'bg-black/15'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Figma-style Live Glass Effect Controls */}
             <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
@@ -287,7 +307,7 @@ export const Overlays: React.FC = () => {
               </label>
             </div>
             <p className="text-[10.5px] text-[#7c8797]">
-              Symmetry v2.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
+              Symmetry v3.0.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
             </p>
           </div>
         </div>

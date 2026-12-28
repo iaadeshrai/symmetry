@@ -1,9 +1,20 @@
-﻿import React, { useState } from 'react';
-import { Sparkles, Star, Type, Circle, Square, QrCode } from '../icons';
+﻿import React, { useRef, useState } from 'react';
+import { Sparkles, Star, Type, Circle, Square, QrCode, Upload } from '../icons';
 import QRCode from 'qrcode';
 import { DEFAULT_FX, DEFAULT_STROKE, type LayerNode } from '../../types/symmetry';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { uid } from '../../state/sampleData';
+
+const ICON_PACK_LIBRARY: { name: string; pack: 'Lucide' | 'FA'; path: string; fill?: boolean }[] = [
+  { name: 'Heart', pack: 'FA', path: 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z', fill: true },
+  { name: 'Bolt', pack: 'FA', path: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', fill: true },
+  { name: 'Home', pack: 'Lucide', path: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { name: 'Check', pack: 'Lucide', path: 'M20 6L9 17l-5-5' },
+  { name: 'Send', pack: 'Lucide', path: 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z' },
+  { name: 'Shield', pack: 'FA', path: 'M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z', fill: true },
+  { name: 'Camera', pack: 'Lucide', path: 'M4 8h3l2-2h6l2 2h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
+  { name: 'Globe', pack: 'Lucide', path: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20' },
+];
 
 export const AssetsPanel: React.FC = () => {
   const { docs, activeDocId, addLayer, showToast } = useSymmetryStore();
@@ -12,8 +23,43 @@ export const AssetsPanel: React.FC = () => {
   const [qrBg, setQrBg] = useState('#ECE9DA');
   const [qrMargin, setQrMargin] = useState(2);
   const [qrBusy, setQrBusy] = useState(false);
+  const [iconQuery, setIconQuery] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const svgInputRef = useRef<HTMLInputElement>(null);
   const doc = docs.find((d) => d.id === activeDocId);
   if (!doc) return null;
+
+  const insertSvgDataUrl = (svgStr: string, label: string) => {
+    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgStr)}`;
+    const size = Math.round(Math.min(doc.width, doc.height) * 0.22);
+    addLayer(
+      {
+        id: uid('ico'),
+        name: label,
+        type: 'pixel',
+        visible: true, locked: false, opacity: 1, noise: 0, blendMode: 'normal', tagColor: '#38bdf8',
+        x: Math.round(doc.width / 2 - size / 2),
+        y: Math.round(doc.height / 2 - size / 2),
+        width: size, height: size, rotation: 0,
+        fill: 'none', stroke: { ...DEFAULT_STROKE, color: 'none', width: 0 }, fx: { ...DEFAULT_FX },
+        imageData: dataUrl,
+      },
+      `Insert ${label}`,
+      true
+    );
+    showToast(`Inserted icon: ${label}`);
+  };
+
+  const handleSvgFile = (file?: File) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.svg')) {
+      showToast('Drop or select an .svg icon file');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => insertSvgDataUrl(String(reader.result || ''), file.name.replace(/\.svg$/i, ''));
+    reader.readAsText(file);
+  };
 
   const insertVectorQr = async () => {
     const content = qrText.trim();
@@ -140,6 +186,49 @@ export const AssetsPanel: React.FC = () => {
             <span className="text-[11px] text-[#dce3ed]">{it.label}</span>
           </button>
         ))}
+      </div>
+
+      {/* v3.0 Drag-and-Drop SVG + Lucide / FontAwesome Icon Importer */}
+      <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#58EEFF]">
+          <span>Icon Importer (SVG / Lucide / FA)</span>
+        </div>
+        <input ref={svgInputRef} type="file" accept=".svg" className="hidden" onChange={(e) => { handleSvgFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <div
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { e.preventDefault(); setDragOver(false); handleSvgFile(e.dataTransfer.files?.[0]); }}
+          onClick={() => svgInputRef.current?.click()}
+          className={`h-14 rounded-xl border border-dashed flex items-center justify-center gap-2 text-[10.5px] cursor-pointer transition ${
+            dragOver ? 'border-[#58EEFF] bg-[#58EEFF]/15 text-[#58EEFF]' : 'border-white/25 hover:border-[#58EEFF]/60 text-[#8b95a5]'
+          }`}
+        >
+          <Upload className="w-3.5 h-3.5" /> Drop .SVG icon or tap to import
+        </div>
+        <input
+          value={iconQuery}
+          onChange={(e) => setIconQuery(e.target.value)}
+          placeholder="Search Lucide / FontAwesome icons..."
+          className="w-full h-7 px-2.5 rounded-full bg-black/15 text-[10.5px] outline-none"
+        />
+        <div className="grid grid-cols-4 gap-1.5">
+          {ICON_PACK_LIBRARY.filter((ic) => ic.name.toLowerCase().includes(iconQuery.toLowerCase())).map((ic) => (
+            <button
+              key={ic.name}
+              title={`${ic.name} (${ic.pack})`}
+              onClick={() => {
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256"><path d="${ic.path}" ${ic.fill ? 'fill="#0055FF"' : 'fill="none" stroke="#0055FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}/></svg>`;
+                insertSvgDataUrl(svg, `${ic.pack} ${ic.name}`);
+              }}
+              className="h-11 rounded-xl bg-white/[0.06] hover:bg-[#58EEFF]/20 flex flex-col items-center justify-center gap-0.5 transition"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24">
+                <path d={ic.path} fill={ic.fill ? 'currentColor' : 'none'} stroke={ic.fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="text-[8.5px] opacity-75">{ic.pack}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Real Scannable Vector QR Generator */}

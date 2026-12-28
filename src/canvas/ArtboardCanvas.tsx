@@ -1,4 +1,5 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   DEFAULT_FX,
   DEFAULT_STROKE,
@@ -915,10 +916,10 @@ export const ArtboardCanvas: React.FC = () => {
         const maxY = Math.max(...ys);
         return {
           id: uid('lyr'),
-          name: `${mode === 'sketch' ? 'Sketch Stroke' : mode === 'pixel' ? 'Pixel Brush' : 'Vector Stroke'}${suffix}`,
+          name: `${mode === 'pixel' ? 'Pixel Brush' : 'Vector Stroke'}${suffix}`,
           type: 'path',
           visible: true, locked: false, opacity: (brush.opacity || brushOpacity) / 100, noise: 0, blendMode: 'normal',
-          tagColor: mode === 'sketch' ? '#38bdf8' : mode === 'pixel' ? '#a78bfa' : '#58EEFF',
+          tagColor: mode === 'pixel' ? '#a78bfa' : '#58EEFF',
           x: minX, y: minY, width: Math.max(12, maxX - minX), height: Math.max(12, maxY - minY), rotation: 0,
           fill: 'none',
           stroke: {
@@ -945,7 +946,7 @@ export const ArtboardCanvas: React.FC = () => {
       if (symmetryGuide === 'none') {
         addLayer(
           baseNode,
-          mode === 'sketch' ? 'Sketch Stroke' : brush.tipImage ? 'Stamp Brush Stroke' : 'Brush Stroke',
+          brush.tipImage ? 'Stamp Brush Stroke' : mode === 'pixel' ? 'Pixel Stroke' : 'Brush Stroke',
           false
         );
       } else {
@@ -1333,6 +1334,12 @@ export const ArtboardCanvas: React.FC = () => {
           )}
         </div>
 
+        <motion.div
+          key={doc.activeArtboardId || doc.id}
+          initial={{ opacity: 0.72, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+        >
         <svg
           ref={svgRef}
           data-sym-artboard="true"
@@ -1363,6 +1370,45 @@ export const ArtboardCanvas: React.FC = () => {
           {viewport.showGrid && (
             <rect width={doc.width} height={doc.height} fill="url(#sym_grid_pattern)" pointerEvents="none" />
           )}
+
+          {/* v3.0 Live Master Page Overlay (Header / Footer / Columns) */}
+          {(() => {
+            const activePage = (doc.artboards || []).find((a) => a.id === doc.activeArtboardId);
+            const mst = activePage?.masterPageId ? (doc.masterPages || []).find((m) => m.id === activePage.masterPageId) : null;
+            if (!mst) return null;
+            const pad = Math.round(Math.min(doc.width, doc.height) * 0.045);
+            const colGap = 24;
+            const colW = mst.showColumns > 1 ? (doc.width - pad * 2 - colGap * (mst.showColumns - 1)) / mst.showColumns : 0;
+            return (
+              <g data-sym-overlay="true" pointerEvents="none">
+                {mst.showMarginFrame && (
+                  <rect x={pad} y={pad} width={doc.width - pad * 2} height={doc.height - pad * 2} fill="none" stroke={mst.accentColor} strokeWidth={1.5} strokeDasharray="8 6" opacity={0.35} />
+                )}
+                {mst.showColumns > 1 &&
+                  Array.from({ length: mst.showColumns }).map((_, i) => (
+                    <rect
+                      key={i}
+                      x={pad + i * (colW + colGap)}
+                      y={pad}
+                      width={colW}
+                      height={doc.height - pad * 2}
+                      fill={mst.accentColor}
+                      opacity={0.04}
+                    />
+                  ))}
+                {mst.showHeader && (
+                  <text x={pad} y={pad - 12} fill={mst.accentColor} fontSize={Math.max(12, Math.round(doc.height * 0.015))} fontFamily="Manrope, sans-serif" opacity={0.7}>
+                    {mst.headerText}
+                  </text>
+                )}
+                {mst.showFooter && (
+                  <text x={pad} y={doc.height - pad + Math.max(16, Math.round(doc.height * 0.02))} fill={mst.accentColor} fontSize={Math.max(11, Math.round(doc.height * 0.014))} fontFamily="Manrope, sans-serif" opacity={0.6}>
+                    {mst.footerText} {((doc.artboards || []).findIndex((a) => a.id === activePage?.id) + 1) || 1}
+                  </text>
+                )}
+              </g>
+            );
+          })()}
 
           {/* Optional Print Bleed (3mm ≈ 36px) & Safe Margin Guides */}
           {viewport.showBleed && (
@@ -1626,6 +1672,7 @@ export const ArtboardCanvas: React.FC = () => {
             </g>
           )}
         </svg>
+        </motion.div>
       </div>
 
       {/* Pen Tool Completion Floating Pill */}

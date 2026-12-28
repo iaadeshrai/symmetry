@@ -17,14 +17,19 @@ import {
   type InsertMode,
   type LayerNode,
   type LayerTagColor,
+  type MasterPage,
   type PanelId,
   type Point2D,
   type StudioMode,
   type SymmetryGuide,
   type ThemeMode,
   type ToolId,
+  type UserProfile,
+  type BillingState,
+  type BillingProvider,
   type ViewportState,
 } from '../types/symmetry';
+import type { LanguageMode } from '../i18n/labels';
 import { DEFAULT_PANTONES, type GlobalPantone } from '../types/pantone';
 import type { ExportSlice, ImportJob } from '../types/io';
 import { cloneLayers, uid } from './sampleData';
@@ -36,6 +41,66 @@ const GLASS_KEY = 'symmetry-studio-glass-v3';
 const BRUSHES_KEY = 'symmetry-studio-brushes-v1';
 const FONTS_KEY = 'symmetry-studio-fonts-v1';
 const PANTONE_KEY = 'symmetry-studio-pantones-v1';
+const LANG_KEY = 'symmetry-studio-lang-v3';
+const PROFILE_KEY = 'symmetry-studio-profile-v3';
+const BILLING_KEY = 'symmetry-studio-billing-v3';
+
+function loadLang(): LanguageMode {
+  try {
+    const raw = localStorage.getItem(LANG_KEY);
+    if (raw === 'hi' || raw === 'en') return raw;
+  } catch { /* ignore */ }
+  return 'en';
+}
+
+const DEFAULT_PROFILE: UserProfile = {
+  signedIn: false,
+  verified: false,
+  name: 'Guest Designer',
+  email: '',
+  authMethod: 'email',
+  defaultDpi: 300,
+  defaultColorSpace: 'RGB',
+};
+
+function loadProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (raw) return { ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<UserProfile>) };
+  } catch { /* ignore */ }
+  return { ...DEFAULT_PROFILE };
+}
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `sym_idem_${crypto.randomUUID()}`;
+  }
+  return `sym_idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function loadBilling(): BillingState {
+  try {
+    const raw = localStorage.getItem(BILLING_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<BillingState>;
+      return {
+        lifetimeActive: Boolean(p.lifetimeActive),
+        provider: p.provider || 'razorpay',
+        amountLabel: p.amountLabel || '₹999 / $12',
+        idempotencyKey: p.idempotencyKey || makeIdempotencyKey(),
+        lastReceiptId: p.lastReceiptId,
+        lastWebhookSig: p.lastWebhookSig,
+        purchasedAt: p.purchasedAt,
+      };
+    }
+  } catch { /* ignore */ }
+  return {
+    lifetimeActive: false,
+    provider: 'razorpay',
+    amountLabel: '₹999 / $12',
+    idempotencyKey: makeIdempotencyKey(),
+  };
+}
 
 function loadPantones(): GlobalPantone[] {
   try {
@@ -367,8 +432,12 @@ interface SymmetryState {
   view: 'home' | 'editor';
   homeTab: HomeTab;
   theme: ThemeMode;
+  language: LanguageMode;
   accentColor: string;
   glass: GlassSettings;
+  userProfile: UserProfile;
+  billing: BillingState;
+  profileOpen: boolean;
   docs: ArtboardDoc[];
   activeDocId: string | null;
 
@@ -416,14 +485,31 @@ interface SymmetryState {
   setHomeTab: (tab: HomeTab) => void;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
+  setLanguage: (lang: LanguageMode) => void;
+  setProfileOpen: (v: boolean) => void;
+  updateUserProfile: (patch: Partial<UserProfile>) => void;
+  startOtpSignIn: (email: string, name?: string, method?: UserProfile['authMethod']) => string;
+  verifyOtpCode: (code: string) => boolean;
+  signOutProfile: () => void;
+  setBillingProvider: (provider: BillingProvider) => void;
+  regenerateIdempotencyKey: () => void;
+  completeLifetimePurchase: () => { ok: boolean; duplicate?: boolean; receiptId?: string };
   setAccentColor: (hex: string) => void;
   setGlass: (patch: Partial<GlassSettings>) => void;
   resetGlass: () => void;
   resizeArtboard: (width: number, height: number) => void;
   setDocColorSpace: (cs: 'RGB' | 'CMYK') => void;
   addArtboardPage: (opts: { name: string; width: number; height: number; background: string; colorSpace: 'RGB' | 'CMYK' }) => void;
+  duplicateActiveArtboardPage: () => void;
   switchArtboardPage: (pageId: string) => void;
   deleteArtboardPage: (pageId: string) => void;
+  addMasterPage: (name?: string) => void;
+  updateMasterPage: (id: string, patch: Partial<MasterPage>) => void;
+  deleteMasterPage: (id: string) => void;
+  assignMasterPageToActive: (masterId: string | undefined) => void;
+  convertArtboardsToSlices: () => void;
+  knifeSplitSelectedLayer: () => void;
+  blendLayersAction: () => void;
   addGlobalPantone: (code: string, hex: string) => void;
   updateGlobalPantone: (id: string, newHex: string) => void;
   deleteGlobalPantone: (id: string) => void;
@@ -560,8 +646,12 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     view: 'home',
     homeTab: 'docs',
     theme: loadTheme(),
+    language: loadLang(),
     accentColor: loadAccent(),
     glass: loadGlass(),
+    userProfile: loadProfile(),
+    billing: loadBilling(),
+    profileOpen: false,
     docs: initialDocs,
     activeDocId: initialDocs[0]?.id ?? null,
 
@@ -780,6 +870,282 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         null
       );
       get().showToast('Artboard removed');
+    },
+
+    duplicateActiveArtboardPage: () => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      let dupName = 'Screen Copy';
+      pushDocUpdate(
+        docId,
+        (d) => {
+          const ensured = ensureDocArtboards(d);
+          const curIdx = ensured.artboards.findIndex((a) => a.id === ensured.activeArtboardId);
+          const curPage = ensured.artboards[curIdx] || ensured.artboards[0];
+          const synced = ensured.artboards.map((a) =>
+            a.id === ensured.activeArtboardId
+              ? { ...a, width: d.width, height: d.height, background: d.background, colorSpace: d.colorSpace, layers: cloneLayers(d.layers) }
+              : a
+          );
+          const newId = uid('ab');
+          dupName = `${curPage.name} Copy`;
+          const copyPage: ArtboardPage = {
+            ...curPage,
+            id: newId,
+            name: dupName,
+            layers: cloneLayers(d.layers),
+          };
+          const nextBoards = [...synced];
+          nextBoards.splice(curIdx + 1, 0, copyPage);
+          return {
+            ...d,
+            artboards: nextBoards,
+            activeArtboardId: newId,
+          };
+        },
+        'Duplicate Screen',
+        null
+      );
+      get().showToast(`Duplicated: ${dupName}`);
+    },
+
+    addMasterPage: (name) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      const m: MasterPage = {
+        id: uid('mst'),
+        name: name?.trim() || `Master ${Math.floor(Math.random() * 90 + 10)}`,
+        showHeader: true,
+        headerText: 'SYMMETRY DESIGN · EDITION',
+        showFooter: true,
+        footerText: '© @iaadeshrai · Page',
+        showMarginFrame: true,
+        showColumns: 3,
+        accentColor: get().accentColor,
+      };
+      pushDocUpdate(
+        docId,
+        (d) => ({ ...d, masterPages: [...(d.masterPages || []), m] }),
+        'Add Master Page'
+      );
+      get().showToast(`Created ${m.name}`);
+    },
+
+    updateMasterPage: (id, patch) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      pushDocUpdate(docId, (d) => ({
+        ...d,
+        masterPages: (d.masterPages || []).map((m) => (m.id === id ? { ...m, ...patch } : m)),
+      }));
+    },
+
+    deleteMasterPage: (id) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      pushDocUpdate(
+        docId,
+        (d) => ({
+          ...d,
+          masterPages: (d.masterPages || []).filter((m) => m.id !== id),
+          artboards: (d.artboards || []).map((a) => (a.masterPageId === id ? { ...a, masterPageId: undefined } : a)),
+        }),
+        'Delete Master Page'
+      );
+      get().showToast('Master page deleted');
+    },
+
+    assignMasterPageToActive: (masterId) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        return {
+          ...d,
+          artboards: ensured.artboards.map((a) =>
+            a.id === ensured.activeArtboardId ? { ...a, masterPageId: masterId } : a
+          ),
+          activeArtboardId: ensured.activeArtboardId,
+        };
+      });
+      get().showToast(masterId ? 'Applied Master Page to active screen' : 'Cleared Master Page');
+    },
+
+    convertArtboardsToSlices: () => {
+      const doc = get().docs.find((d) => d.id === get().activeDocId);
+      if (!doc) return;
+      const ensured = ensureDocArtboards(doc);
+      const nextSlices: ExportSlice[] = ensured.artboards.map((ab) => ({
+        id: uid('slc'),
+        name: ab.name.replace(/\s+/g, '_'),
+        x: 0,
+        y: 0,
+        width: ab.width,
+        height: ab.height,
+        format: ab.colorSpace === 'CMYK' ? 'pdf' : 'png',
+        scale: 2,
+        enabled: true,
+      }));
+      set({ exportSlices: nextSlices });
+      get().showToast(`Created ${nextSlices.length} slice${nextSlices.length === 1 ? '' : 's'} from artboards`);
+    },
+
+    knifeSplitSelectedLayer: () => {
+      const { activeDocId, selectedLayerId, docs } = get();
+      if (!activeDocId || !selectedLayerId) {
+        get().showToast('Select a layer first to split with Knife');
+        return;
+      }
+      const doc = docs.find((d) => d.id === activeDocId);
+      const layer = doc ? findLayerById(doc.layers, selectedLayerId) : null;
+      if (!layer) return;
+      const halfW = Math.max(24, Math.round(layer.width / 2 - 6));
+      const rightCopy: LayerNode = {
+        ...cloneLayers([layer])[0],
+        id: uid('lyr'),
+        name: `${layer.name} (Slice R)`,
+        x: layer.x + halfW + 12,
+        width: halfW,
+      };
+      pushDocUpdate(
+        activeDocId,
+        (d) => ({
+          ...d,
+          layers: [
+            ...mapLayerTree(d.layers, layer.id, (n) => ({ ...n, name: `${n.name} (Slice L)`, width: halfW })),
+            rightCopy,
+          ],
+        }),
+        'Knife Split',
+        rightCopy.id
+      );
+      get().showToast('Knife split layer into 2 editable pieces');
+    },
+
+    blendLayersAction: () => {
+      const { activeDocId, docs } = get();
+      if (!activeDocId) return;
+      const doc = docs.find((d) => d.id === activeDocId);
+      if (!doc || doc.layers.length < 2) {
+        get().showToast('Need at least 2 layers to create a Blend');
+        return;
+      }
+      const a = doc.layers[doc.layers.length - 2];
+      const b = doc.layers[doc.layers.length - 1];
+      const steps = 3;
+      const blended: LayerNode[] = [];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / (steps + 1);
+        blended.push({
+          ...cloneLayers([a])[0],
+          id: uid('bld'),
+          name: `Blend ${i}`,
+          x: Math.round(a.x + (b.x - a.x) * t),
+          y: Math.round(a.y + (b.y - a.y) * t),
+          width: Math.round(a.width + (b.width - a.width) * t),
+          height: Math.round(a.height + (b.height - a.height) * t),
+          rotation: Math.round(a.rotation + (b.rotation - a.rotation) * t),
+          opacity: Number((a.opacity + (b.opacity - a.opacity) * t).toFixed(2)),
+        });
+      }
+      pushDocUpdate(
+        activeDocId,
+        (d) => ({ ...d, layers: [...d.layers.slice(0, -1), ...blended, b] }),
+        'Vector Blend (3 steps)'
+      );
+      get().showToast('Created 3-step vector blend');
+    },
+
+    setLanguage: (language) => {
+      try { localStorage.setItem(LANG_KEY, language); } catch { /* ignore */ }
+      set({ language });
+      get().showToast(language === 'hi' ? 'भाषा: हिन्दी' : 'Language: English');
+    },
+
+    setProfileOpen: (profileOpen) => set({ profileOpen }),
+
+    updateUserProfile: (patch) => {
+      const next = { ...get().userProfile, ...patch };
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ userProfile: next });
+    },
+
+    startOtpSignIn: (email, name, method = 'email') => {
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      const next: UserProfile = {
+        ...get().userProfile,
+        email: email.trim() || 'designer@symmetry.studio',
+        name: (name?.trim() || email.split('@')[0] || 'Designer').slice(0, 32),
+        authMethod: method,
+        signedIn: false,
+        verified: false,
+        pendingOtp: otp,
+      };
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ userProfile: next });
+      get().showToast(`Demo OTP code: ${otp} (sandbox verification)`);
+      return otp;
+    },
+
+    verifyOtpCode: (code) => {
+      const cur = get().userProfile;
+      if (!cur.pendingOtp || code.trim() !== cur.pendingOtp) {
+        get().showToast('Invalid 6-digit OTP code');
+        return false;
+      }
+      const next: UserProfile = {
+        ...cur,
+        signedIn: true,
+        verified: true,
+        pendingOtp: undefined,
+      };
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ userProfile: next });
+      get().showToast(`Verified! Welcome ${next.name}`);
+      return true;
+    },
+
+    signOutProfile: () => {
+      const next: UserProfile = { ...DEFAULT_PROFILE, defaultDpi: get().userProfile.defaultDpi, defaultColorSpace: get().userProfile.defaultColorSpace };
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ userProfile: next });
+      get().showToast('Signed out');
+    },
+
+    setBillingProvider: (provider) => {
+      const next = { ...get().billing, provider };
+      try { localStorage.setItem(BILLING_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ billing: next });
+    },
+
+    regenerateIdempotencyKey: () => {
+      const next = { ...get().billing, idempotencyKey: makeIdempotencyKey() };
+      try { localStorage.setItem(BILLING_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ billing: next });
+    },
+
+    completeLifetimePurchase: () => {
+      const cur = get().billing;
+      if (cur.lifetimeActive && cur.lastReceiptId) {
+        get().showToast(`Idempotent guard: Already active (${cur.lastReceiptId})`);
+        return { ok: true, duplicate: true, receiptId: cur.lastReceiptId };
+      }
+      const receiptId = `SYM-${cur.provider.toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const sigRaw = `${cur.idempotencyKey}|${receiptId}|lifetime`;
+      let hash = 0;
+      for (let i = 0; i < sigRaw.length; i++) hash = ((hash << 5) - hash + sigRaw.charCodeAt(i)) | 0;
+      const webhookSig = `sha256=${Math.abs(hash).toString(16).padStart(8, '0')}…sandbox`;
+      const next: BillingState = {
+        ...cur,
+        lifetimeActive: true,
+        lastReceiptId: receiptId,
+        lastWebhookSig: webhookSig,
+        purchasedAt: Date.now(),
+      };
+      try { localStorage.setItem(BILLING_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      set({ billing: next });
+      get().showToast(`Lifetime unlocked! Receipt ${receiptId} (Sandbox)`);
+      return { ok: true, receiptId };
     },
 
     addGlobalPantone: (code, hex) => {
@@ -1115,16 +1481,22 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
 
     setMode: (mode) => {
       const defaultToolByMode: Record<StudioMode, ToolId> = {
-        sketch: 'pencil',
+        create: 'artboard',
         vector: 'move',
         pixel: 'brush',
-        layout: 'text',
+        typography: 'text',
+        layout: 'table',
+        slice: 'crop',
+        aiPro: 'move',
       };
       const defaultPanelByMode: Record<StudioMode, PanelId> = {
-        sketch: 'brushes',
+        create: 'create',
         vector: 'layers',
         pixel: 'adjust',
-        layout: 'typography',
+        typography: 'typography',
+        layout: 'masterPages',
+        slice: 'slice',
+        aiPro: 'aiPro',
       };
       const curDrawer = get().drawer;
       set({
@@ -1132,14 +1504,18 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         activeTool: defaultToolByMode[mode],
         drawer: {
           ...curDrawer,
+          open: true,
           activePanel: defaultPanelByMode[mode],
         },
       });
       const names: Record<StudioMode, string> = {
-        sketch: 'Sketch Studio',
+        create: 'Create & Pages Studio',
         vector: 'Vector Studio',
         pixel: 'Pixel Studio',
-        layout: 'Layout Studio',
+        typography: 'Typography Studio',
+        layout: 'Layout & Masters Studio',
+        slice: 'Slice & Export Studio',
+        aiPro: 'AI Pro Suite',
       };
       get().showToast(`${names[mode]} active`);
     },

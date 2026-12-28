@@ -72,7 +72,7 @@ export const TopGeometryBar: React.FC = () => {
     <div className="fixed top-[60px] left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-136px)] pointer-events-auto">
       <div className="sym-dock h-8 rounded-full px-1.5 flex items-center gap-0.5 overflow-x-auto sym-scroll whitespace-nowrap animate-sym-pop">
         {/* Mode-specific quick shortcut badge */}
-        {mode === 'sketch' && (
+        {(mode === 'create' || mode === 'vector') && (
           <>
             <button
               onClick={cycleSymmetry}
@@ -92,6 +92,22 @@ export const TopGeometryBar: React.FC = () => {
               Brushes
             </button>
           </>
+        )}
+        {mode === 'aiPro' && (
+          <button
+            onClick={() => openPanel('aiPro')}
+            className="h-6 px-2.5 rounded-full bg-[#58EEFF]/20 hover:bg-[#58EEFF] text-[10px] font-medium text-[#58EEFF] hover:text-white transition mr-0.5"
+          >
+            AI Pro Tools
+          </button>
+        )}
+        {mode === 'slice' && (
+          <button
+            onClick={() => openPanel('slice')}
+            className="h-6 px-2.5 rounded-full bg-[#58EEFF]/20 hover:bg-[#58EEFF] text-[10px] font-medium text-[#58EEFF] hover:text-white transition mr-0.5"
+          >
+            Batch Slices
+          </button>
         )}
         {mode === 'pixel' && (
           <>

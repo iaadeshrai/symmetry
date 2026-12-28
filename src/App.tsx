@@ -5,6 +5,7 @@ import { EditorView } from './components/editor/EditorView';
 import { Overlays } from './components/editor/Overlays';
 import { ImportPreflightModal } from './components/editor/ImportPreflightModal';
 import { ExportModal } from './components/editor/ExportModal';
+import { ProfileModal } from './components/editor/ProfileModal';
 
 export const App: React.FC = () => {
   const view = useSymmetryStore((s) => s.view);
@@ -14,6 +15,7 @@ export const App: React.FC = () => {
       {view === 'home' ? <HomeView /> : <EditorView />}
       <ImportPreflightModal />
       <ExportModal />
+      <ProfileModal />
       <Overlays />
     </div>
   );

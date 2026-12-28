@@ -2,6 +2,21 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.0.0] — 2026-12-28
+### Added
+- **7 Separate Studio Module Tabs (preserving v2 Liquid Glass UI):** `Create`, `Vector`, `Pixel`, `Type`, `Layout`, `Slice`, and `AI Pro` with Framer Motion spring-physics pill transitions and directional artboard animation.
+- **Create Module & Master Pages:** iPad & Tablet device presets (`iPad Pro 13"/11"`, `iPad Air 11"`, `iPad Mini 8.3"`, `Xiaomi Pad 5`), one-tap `Duplicate Screen`, and live **Multi-Page Master Pages** (header, footer, margin frame, 2/3/4 column guides).
+- **Expanded Vector & Pixel Toolbars:** Affinity-style Vector tools (`Point Transform`, `Knife` split, `Blend` 3-step, `Vector Flood Fill`, `Transparency`) and Photoshop-style Pixel tools (`Selection Brush`, `Marquee`, `Lasso`, `Mixer Brush`, `Inpaint`, `Clone Stamp`, `Patch`, `Healing`, `Dodge`, `Burn`, `Sponge`, `Perspective / Mesh Warp`).
+- **Levels, Curves, HSL Lightness, Sharpen & Perspective Warp:** Live interactive Curves SVG preview and `skewX`/`skewY` transform warp synced to SVG export.
+- **Slice & High-DPI Export Module:** One-click `Artboard-to-Slice Auto Conversion`, `150/300/600 DPI` lossless PDF/SVG/PSD export presets, PSD rasterized-text note, and batch export.
+- **Online Brush Library & `.ABR` Header Loader:** 6 curated brush packs + Photoshop `.abr` version header parser with editable fallback preset.
+- **Drag-and-Drop SVG + Lucide/FA Icon Importer:** Drop `.svg` files or insert built-in offline Lucide & FontAwesome-style icons alongside the Vector QR Code generator.
+- **AI Pro Suite (Local On-Device Engine):** Procedural `Generative Fill`, pixel-level corner chroma-key `Remove BG`, and `2×/4× Super Resolve` upscaling.
+- **Account, Preferences & Lifetime Billing (Sandbox Demo):** Email/OAuth 2.0 + 6-digit OTP verification, **English / हिन्दी** live UI switcher, default DPI/Color Space settings, and Lifetime One-Time Purchase checkout (`Stripe` / `Razorpay` / `Apple IAP` / `Google IAP`) with cryptographic idempotency key guard and webhook signature preview.
+- **Android APK bumped to `versionCode 3` / `versionName "3.0.0"`.**
+
+---
+
 ## [v2.0.0] — 2026-12-25
 ### Added
 - **Units & Print/PPT Sizes:** Full `px`, `in`, `cm`, `mm`, `ft`, `pt` unit converter (`72 / 150 / 300 DPI`) with `PPT 16:9`, `PPT 4:3`, `A4 Print`, `US Letter`, `Card`, and `Banner 4×2 ft` presets.

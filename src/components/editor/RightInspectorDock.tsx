@@ -13,35 +13,47 @@ import {
   Type,
   Paintbrush,
   Image as ImageIcon,
+  Plus,
+  Scissors,
+  LayoutGrid,
   GripHorizontal,
 } from '../icons';
 import type { PanelId, StudioMode } from '../../types/symmetry';
+import { UI_LABELS } from '../../i18n/labels';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { DraggableBox } from './DraggableBox';
 
 const MODE_PANELS: Record<StudioMode, PanelId[]> = {
-  sketch: ['layers', 'brushes', 'swatches', 'stroke', 'history', 'export'],
-  vector: ['layers', 'swatches', 'stroke', 'appearance', 'fx', 'assets', 'history', 'export'],
+  create: ['create', 'masterPages', 'layers', 'appearance', 'swatches', 'assets', 'export'],
+  vector: ['layers', 'swatches', 'stroke', 'appearance', 'fx', 'assets', 'brushes', 'history', 'export'],
   pixel: ['layers', 'adjust', 'brushes', 'fx', 'swatches', 'history', 'export'],
-  layout: ['layers', 'typography', 'appearance', 'swatches', 'assets', 'history', 'export'],
+  typography: ['typography', 'layers', 'swatches', 'appearance', 'fx', 'history', 'export'],
+  layout: ['masterPages', 'typography', 'layers', 'appearance', 'assets', 'swatches', 'export'],
+  slice: ['slice', 'export', 'layers', 'appearance', 'history'],
+  aiPro: ['aiPro', 'layers', 'adjust', 'fx', 'assets', 'export'],
 };
 
-const ITEMS: { id: PanelId; label: string; icon: React.ReactNode }[] = [
-  { id: 'layers', label: 'Layers', icon: <Layers className="w-[17px] h-[17px]" /> },
-  { id: 'swatches', label: 'Swatches', icon: <SwatchBook className="w-[16px] h-[16px]" /> },
-  { id: 'typography', label: 'Typography', icon: <Type className="w-[16px] h-[16px]" /> },
-  { id: 'brushes', label: 'Brushes & Scale', icon: <Paintbrush className="w-[16px] h-[16px]" /> },
-  { id: 'adjust', label: 'Photo & Color Balance', icon: <ImageIcon className="w-[16px] h-[16px]" /> },
-  { id: 'stroke', label: 'Stroke', icon: <Minus className="w-[17px] h-[17px]" /> },
-  { id: 'appearance', label: 'Appearance & Bleed', icon: <SlidersHorizontal className="w-[16px] h-[16px]" /> },
-  { id: 'fx', label: 'FX Effects', icon: <Sparkles className="w-[16px] h-[16px]" /> },
-  { id: 'assets', label: 'Assets & QR Code', icon: <Boxes className="w-[16px] h-[16px]" /> },
-  { id: 'history', label: 'History', icon: <History className="w-[16px] h-[16px]" /> },
-  { id: 'export', label: 'Import / Export', icon: <Download className="w-[16px] h-[16px]" /> },
+const ITEMS: { id: PanelId; labelKey: PanelId; icon: React.ReactNode }[] = [
+  { id: 'create', labelKey: 'create', icon: <Plus className="w-[16px] h-[16px]" /> },
+  { id: 'masterPages', labelKey: 'masterPages', icon: <LayoutGrid className="w-[16px] h-[16px]" /> },
+  { id: 'layers', labelKey: 'layers', icon: <Layers className="w-[17px] h-[17px]" /> },
+  { id: 'swatches', labelKey: 'swatches', icon: <SwatchBook className="w-[16px] h-[16px]" /> },
+  { id: 'typography', labelKey: 'typography', icon: <Type className="w-[16px] h-[16px]" /> },
+  { id: 'brushes', labelKey: 'brushes', icon: <Paintbrush className="w-[16px] h-[16px]" /> },
+  { id: 'adjust', labelKey: 'adjust', icon: <ImageIcon className="w-[16px] h-[16px]" /> },
+  { id: 'stroke', labelKey: 'stroke', icon: <Minus className="w-[17px] h-[17px]" /> },
+  { id: 'appearance', labelKey: 'appearance', icon: <SlidersHorizontal className="w-[16px] h-[16px]" /> },
+  { id: 'fx', labelKey: 'fx', icon: <Sparkles className="w-[16px] h-[16px]" /> },
+  { id: 'assets', labelKey: 'assets', icon: <Boxes className="w-[16px] h-[16px]" /> },
+  { id: 'slice', labelKey: 'slice', icon: <Scissors className="w-[16px] h-[16px]" /> },
+  { id: 'aiPro', labelKey: 'aiPro', icon: <Sparkles className="w-[16px] h-[16px]" /> },
+  { id: 'history', labelKey: 'history', icon: <History className="w-[16px] h-[16px]" /> },
+  { id: 'export', labelKey: 'export', icon: <Download className="w-[16px] h-[16px]" /> },
 ];
 
 export const RightInspectorDock: React.FC = () => {
-  const { mode, drawer, togglePanel, primaryColor, startColorDrag, setHelpOpen, floats, setFloatOffset } = useSymmetryStore();
+  const { mode, language, drawer, togglePanel, primaryColor, startColorDrag, setHelpOpen, floats, setFloatOffset } = useSymmetryStore();
+  const labels = UI_LABELS[language].panels;
   const dragStartRef = React.useRef<{ x: number; y: number; started: boolean } | null>(null);
   const visibleItems = MODE_PANELS[mode]
     .map((id) => ITEMS.find((item) => item.id === id))
@@ -103,7 +115,7 @@ export const RightInspectorDock: React.FC = () => {
               <button
                 key={item.id}
                 onClick={() => togglePanel(item.id)}
-                title={item.label}
+                title={labels[item.labelKey]}
                 className={`w-8 h-8 aspect-square rounded-full flex items-center justify-center shrink-0 transition-all duration-150 active:scale-90 ${
                   active
                     ? 'bg-[#58EEFF] text-[#04161c] shadow-[0_3px_12px_var(--sym-primary-glow)]'

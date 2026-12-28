@@ -18,6 +18,11 @@ export interface SizePreset {
 }
 
 export const ARTBOARD_PRESETS: SizePreset[] = [
+  { label: 'iPad Pro 13"', w: 2752, h: 2064, unit: 'px', colorSpace: 'RGB' },
+  { label: 'iPad Pro 11"', w: 2420, h: 1668, unit: 'px', colorSpace: 'RGB' },
+  { label: 'iPad Air 11"', w: 2360, h: 1640, unit: 'px', colorSpace: 'RGB' },
+  { label: 'iPad Mini 8.3"', w: 2266, h: 1488, unit: 'px', colorSpace: 'RGB' },
+  { label: 'Xiaomi Pad 5', w: 2560, h: 1600, unit: 'px', colorSpace: 'RGB' },
   { label: 'PPT 16:9', w: 1920, h: 1080, unit: 'px', colorSpace: 'RGB' },
   { label: 'PPT 4:3', w: 1440, h: 1080, unit: 'px', colorSpace: 'RGB' },
   { label: 'Square Post', w: 1080, h: 1080, unit: 'px', colorSpace: 'RGB' },
@@ -27,6 +32,8 @@ export const ARTBOARD_PRESETS: SizePreset[] = [
   { label: 'Card 3.5×2"', w: 3.5, h: 2, unit: 'in', colorSpace: 'CMYK' },
   { label: 'Banner 4×2ft', w: 4, h: 2, unit: 'ft', colorSpace: 'CMYK' },
 ];
+
+export const IPAD_DEVICE_PRESETS: SizePreset[] = ARTBOARD_PRESETS.slice(0, 5);
 
 /** Convert a physical/screen measurement into clamped internal canvas pixels. */
 export function toPixels(value: number, unit: DocUnit, dpi = 300): number {

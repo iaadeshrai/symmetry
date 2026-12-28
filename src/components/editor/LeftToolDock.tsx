@@ -28,29 +28,64 @@ import {
   Trash2,
   GripHorizontal,
   SlidersHorizontal,
+  Knife,
+  Lasso,
+  PaintBucket,
+  Bandaids,
+  Stamp,
+  SunDim,
+  Fire,
+  DropHalfBottom,
+  Aperture,
+  Selection,
+  Crosshair,
+  Wand2,
+  CursorClick,
+  Scissors,
+  Sparkles,
 } from '../icons';
 import type { StudioMode, ToolId } from '../../types/symmetry';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { DraggableBox } from './DraggableBox';
 
 const MODE_TOOLS: Record<StudioMode, ToolId[]> = {
-  sketch: ['move', 'pencil', 'brush', 'eraser', 'rect', 'ellipse', 'star', 'gradient', 'eyedropper', 'hand', 'zoom'],
-  vector: ['move', 'artboard', 'node', 'corner', 'contour', 'pen', 'pencil', 'width', 'gradient', 'rect', 'ellipse', 'star', 'builder', 'textPath', 'measure', 'eyedropper', 'hand', 'zoom'],
-  pixel: ['move', 'brush', 'eraser', 'placeImage', 'crop', 'gradient', 'measure', 'eyedropper', 'perspective', 'hand', 'zoom'],
+  create: ['move', 'artboard', 'rect', 'ellipse', 'text', 'placeImage', 'hand', 'zoom'],
+  vector: ['move', 'node', 'pointTransform', 'corner', 'contour', 'pen', 'pencil', 'brush', 'knife', 'blend', 'eraser', 'floodFill', 'gradient', 'width', 'transparency', 'rect', 'ellipse', 'star', 'builder', 'textPath', 'eyedropper', 'hand', 'zoom'],
+  pixel: ['move', 'crop', 'selBrush', 'marquee', 'lasso', 'brush', 'mixerBrush', 'eraser', 'inpaint', 'cloneStamp', 'patch', 'healing', 'dodge', 'burn', 'sponge', 'meshWarp', 'placeImage', 'eyedropper', 'hand', 'zoom'],
+  typography: ['move', 'text', 'textPath', 'table', 'rect', 'measure', 'eyedropper', 'hand', 'zoom'],
   layout: ['move', 'artboard', 'text', 'textPath', 'table', 'placeImage', 'rect', 'ellipse', 'measure', 'perspective', 'crop', 'hand', 'zoom'],
+  slice: ['move', 'crop', 'artboard', 'measure', 'hand', 'zoom'],
+  aiPro: ['move', 'selBrush', 'marquee', 'lasso', 'placeImage', 'inpaint', 'eyedropper', 'hand', 'zoom'],
 };
 
 const TOOLS: { id: ToolId; label: string; icon: React.ReactNode }[] = [
   { id: 'move', label: 'Move / Select', icon: <MousePointer2 className="w-[17px] h-[17px]" /> },
   { id: 'artboard', label: 'Artboard Size & Frame', icon: <SelectionPlus className="w-[16px] h-[16px]" /> },
   { id: 'node', label: 'Node / Vector Edit', icon: <Waypoints className="w-[17px] h-[17px]" /> },
+  { id: 'pointTransform', label: 'Point Transform Tool', icon: <Crosshair className="w-[16px] h-[16px]" /> },
   { id: 'corner', label: 'Corner Radius Tool', icon: <CornersIn className="w-[16px] h-[16px]" /> },
   { id: 'contour', label: 'Contour Offset Tool', icon: <Intersect className="w-[16px] h-[16px]" /> },
   { id: 'pen', label: 'Pen Tool', icon: <PenTool className="w-[17px] h-[17px]" /> },
   { id: 'pencil', label: 'Pencil', icon: <Pencil className="w-[16px] h-[16px]" /> },
-  { id: 'brush', label: 'Brush', icon: <Paintbrush className="w-[16px] h-[16px]" /> },
+  { id: 'brush', label: 'Brush / Path Brush', icon: <Paintbrush className="w-[16px] h-[16px]" /> },
+  { id: 'knife', label: 'Knife Split Tool', icon: <Knife className="w-[16px] h-[16px]" /> },
+  { id: 'blend', label: 'Vector Blend Tool', icon: <Aperture className="w-[16px] h-[16px]" /> },
+  { id: 'floodFill', label: 'Vector Flood Fill', icon: <PaintBucket className="w-[16px] h-[16px]" /> },
+  { id: 'transparency', label: 'Transparency Tool', icon: <DropHalfBottom className="w-[16px] h-[16px]" /> },
   { id: 'width', label: 'Stroke Width Tool', icon: <SlidersHorizontal className="w-[16px] h-[16px]" /> },
   { id: 'gradient', label: 'Fill / Gradient Tool', icon: <Gradient className="w-[16px] h-[16px]" /> },
+  { id: 'selBrush', label: 'Selection Brush / Object', icon: <CursorClick className="w-[16px] h-[16px]" /> },
+  { id: 'marquee', label: 'Marquee Selection', icon: <Selection className="w-[16px] h-[16px]" /> },
+  { id: 'lasso', label: 'Lasso Selection', icon: <Lasso className="w-[16px] h-[16px]" /> },
+  { id: 'mixerBrush', label: 'Mixer Brush', icon: <Sparkles className="w-[16px] h-[16px]" /> },
+  { id: 'inpaint', label: 'Inpainting Brush', icon: <Wand2 className="w-[16px] h-[16px]" /> },
+  { id: 'cloneStamp', label: 'Clone Stamp', icon: <Stamp className="w-[16px] h-[16px]" /> },
+  { id: 'patch', label: 'Patch Tool', icon: <Scissors className="w-[16px] h-[16px]" /> },
+  { id: 'healing', label: 'Healing Brush', icon: <Bandaids className="w-[16px] h-[16px]" /> },
+  { id: 'dodge', label: 'Dodge (Lighten)', icon: <SunDim className="w-[16px] h-[16px]" /> },
+  { id: 'burn', label: 'Burn (Darken)', icon: <Fire className="w-[16px] h-[16px]" /> },
+  { id: 'sponge', label: 'Sponge (Saturation)', icon: <DropHalfBottom className="w-[16px] h-[16px]" /> },
+  { id: 'meshWarp', label: 'Perspective / Mesh Warp', icon: <Grid3x3 className="w-[16px] h-[16px]" /> },
   { id: 'rect', label: 'Rectangle', icon: <Square className="w-[16px] h-[16px]" /> },
   { id: 'ellipse', label: 'Ellipse', icon: <Circle className="w-[16px] h-[16px]" /> },
   { id: 'star', label: 'Star Tool', icon: <Star className="w-[16px] h-[16px]" /> },
@@ -78,6 +113,12 @@ export const LeftToolDock: React.FC = () => {
     deleteLayer,
     openPanel,
     applyBooleanOp,
+    knifeSplitSelectedLayer,
+    blendLayersAction,
+    updateLayer,
+    primaryColor,
+    docs,
+    activeDocId,
     viewport,
     setViewport,
     importImageLayer,
@@ -114,6 +155,54 @@ export const LeftToolDock: React.FC = () => {
     if (id === 'width') {
       openPanel('stroke');
       setTool('width');
+      return;
+    }
+    if (id === 'knife') {
+      knifeSplitSelectedLayer();
+      return;
+    }
+    if (id === 'blend') {
+      blendLayersAction();
+      return;
+    }
+    if (id === 'floodFill') {
+      const doc = docs.find((d) => d.id === activeDocId);
+      if (doc && selectedLayerId) {
+        updateLayer(selectedLayerId, { fill: primaryColor === 'none' ? '#0055FF' : primaryColor }, true, 'Vector Flood Fill');
+        showToast(`Flood filled with ${primaryColor}`);
+      } else {
+        openPanel('colour');
+        showToast('Select a shape or drag ColorDrop to fill');
+      }
+      return;
+    }
+    if (id === 'transparency') {
+      openPanel('appearance');
+      showToast('Adjust Opacity & Blend in Appearance');
+      return;
+    }
+    if (id === 'meshWarp') {
+      openPanel('adjust');
+      showToast('Tune Perspective / Skew Warp in Adjustments');
+      return;
+    }
+    if (['dodge', 'burn', 'sponge', 'inpaint', 'healing', 'patch', 'cloneStamp'].includes(id)) {
+      const doc = docs.find((d) => d.id === activeDocId);
+      const lyr = doc?.layers.find((l) => l.id === selectedLayerId);
+      if (lyr && id === 'dodge') {
+        updateLayer(lyr.id, { fx: { ...lyr.fx, brightness: Math.min(150, (lyr.fx.brightness ?? 100) + 12) } }, true, 'Dodge +12%');
+        showToast('Dodge: lightened layer');
+      } else if (lyr && id === 'burn') {
+        updateLayer(lyr.id, { fx: { ...lyr.fx, brightness: Math.max(50, (lyr.fx.brightness ?? 100) - 12) } }, true, 'Burn -12%');
+        showToast('Burn: darkened layer');
+      } else if (lyr && id === 'sponge') {
+        updateLayer(lyr.id, { fx: { ...lyr.fx, saturate: Math.min(200, (lyr.fx.saturate ?? 100) + 18) } }, true, 'Sponge +18%');
+        showToast('Sponge: boosted saturation');
+      } else {
+        openPanel(id === 'inpaint' ? 'aiPro' : 'adjust');
+        showToast(`${TOOLS.find((t) => t.id === id)?.label || id} active`);
+      }
+      setTool(id);
       return;
     }
     setTool(id);

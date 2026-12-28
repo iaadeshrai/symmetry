@@ -1,4 +1,11 @@
-﻿export type StudioMode = 'sketch' | 'vector' | 'pixel' | 'layout';
+﻿export type StudioMode =
+  | 'create'
+  | 'vector'
+  | 'pixel'
+  | 'typography'
+  | 'layout'
+  | 'slice'
+  | 'aiPro';
 
 export type SymmetryGuide = 'none' | 'vertical' | 'horizontal' | 'quad';
 
@@ -8,6 +15,7 @@ export type ToolId =
   | 'move'
   | 'artboard'
   | 'node'
+  | 'pointTransform'
   | 'corner'
   | 'contour'
   | 'pen'
@@ -16,11 +24,27 @@ export type ToolId =
   | 'star'
   | 'brush'
   | 'pencil'
+  | 'knife'
+  | 'blend'
+  | 'transparency'
+  | 'floodFill'
   | 'width'
   | 'gradient'
   | 'table'
   | 'builder'
   | 'eraser'
+  | 'selBrush'
+  | 'marquee'
+  | 'lasso'
+  | 'mixerBrush'
+  | 'inpaint'
+  | 'cloneStamp'
+  | 'patch'
+  | 'healing'
+  | 'dodge'
+  | 'burn'
+  | 'sponge'
+  | 'meshWarp'
   | 'text'
   | 'textPath'
   | 'placeImage'
@@ -34,6 +58,7 @@ export type ToolId =
 export type InsertMode = 'top' | 'behind' | 'inside';
 
 export type PanelId =
+  | 'create'
   | 'colour'
   | 'swatches'
   | 'stroke'
@@ -45,6 +70,9 @@ export type PanelId =
   | 'fx'
   | 'assets'
   | 'history'
+  | 'slice'
+  | 'aiPro'
+  | 'masterPages'
   | 'export';
 
 export type ThemeMode = 'dark' | 'light';
@@ -159,6 +187,13 @@ export interface LayerFx {
   balRed?: number;
   balGreen?: number;
   balBlue?: number;
+  // v3.0 Pixel Adjustments: Levels, Curves, HSL Lightness, Sharpen
+  levelsBlack?: number; // 0..60
+  levelsGamma?: number; // 50..180 (100 = neutral)
+  levelsWhite?: number; // 180..255
+  curvesMid?: number; // -50..50
+  lightness?: number; // -50..50
+  sharpen?: number; // 0..100
 }
 
 export interface StrokeStyle {
@@ -184,6 +219,8 @@ export interface BaseLayer {
   width: number;
   height: number;
   rotation: number; // degrees
+  skewX?: number; // v3.0 Perspective / Mesh Warp degrees
+  skewY?: number;
   flipX?: boolean;
   flipY?: boolean;
   fill: string; // hex or 'none'
@@ -252,6 +289,41 @@ export interface BaseLayer {
 
 export type LayerNode = BaseLayer;
 
+export interface MasterPage {
+  id: string;
+  name: string;
+  showHeader: boolean;
+  headerText: string;
+  showFooter: boolean;
+  footerText: string;
+  showMarginFrame: boolean;
+  showColumns: number; // 0, 2, 3, 4
+  accentColor: string;
+}
+
+export type BillingProvider = 'stripe' | 'razorpay' | 'apple_iap' | 'google_iap';
+
+export interface UserProfile {
+  signedIn: boolean;
+  verified: boolean;
+  name: string;
+  email: string;
+  authMethod: 'email' | 'google' | 'apple' | 'github';
+  defaultDpi: 72 | 150 | 300 | 600;
+  defaultColorSpace: 'RGB' | 'CMYK';
+  pendingOtp?: string;
+}
+
+export interface BillingState {
+  lifetimeActive: boolean;
+  provider: BillingProvider;
+  amountLabel: string;
+  idempotencyKey: string;
+  lastReceiptId?: string;
+  lastWebhookSig?: string;
+  purchasedAt?: number;
+}
+
 export interface ArtboardPage {
   id: string;
   name: string;
@@ -259,6 +331,7 @@ export interface ArtboardPage {
   height: number;
   colorSpace: 'RGB' | 'CMYK';
   background: string;
+  masterPageId?: string;
   layers: LayerNode[];
 }
 
@@ -275,6 +348,7 @@ export interface ArtboardDoc {
   accentDot: string;
   artboards?: ArtboardPage[];
   activeArtboardId?: string;
+  masterPages?: MasterPage[];
 }
 
 export interface HistorySnapshot {

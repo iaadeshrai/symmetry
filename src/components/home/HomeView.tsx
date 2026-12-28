@@ -15,7 +15,9 @@ import {
   CheckCircle2,
   Sun,
   Moon,
+  UserCircle,
 } from '../icons';
+import { UI_LABELS } from '../../i18n/labels';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { DOC_TEMPLATES, LEARN_LESSONS, uid } from '../../state/sampleData';
 import { IMPORT_ACCEPT_LIST } from '../../types/io';
@@ -30,6 +32,7 @@ export const HomeView: React.FC = () => {
     docs,
     homeTab,
     setHomeTab,
+    language,
     theme,
     toggleTheme,
     openDocument,
@@ -40,8 +43,10 @@ export const HomeView: React.FC = () => {
     setNewDocOpen,
     setHelpOpen,
     setSettingsOpen,
+    setProfileOpen,
     showToast,
   } = useSymmetryStore();
+  const labels = UI_LABELS[language];
 
   const [menuDocId, setMenuDocId] = useState<string | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -107,9 +112,9 @@ export const HomeView: React.FC = () => {
         <nav className="sym-dock h-11 rounded-full p-1 flex items-center gap-0.5">
           {(
             [
-              { id: 'docs', label: 'Open Docs' },
-              { id: 'learn', label: 'Learn' },
-              { id: 'templates', label: 'My Templates' },
+              { id: 'docs', label: labels.openDocs },
+              { id: 'learn', label: labels.learn },
+              { id: 'templates', label: labels.myTemplates },
             ] as const
           ).map((t) => {
             const active = homeTab === t.id;
@@ -129,8 +134,15 @@ export const HomeView: React.FC = () => {
           })}
         </nav>
 
-        {/* Right: Day/Night + Folder / Open + Primary #58EEFF Plus Button */}
+        {/* Right: Account/Billing + Day/Night + Folder / Open + Primary Plus Button */}
         <div className="sym-dock h-11 rounded-full p-1 flex items-center gap-1">
+          <button
+            onClick={() => setProfileOpen(true)}
+            title={labels.profile}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#c9d2df] hover:text-[#58EEFF] hover:bg-white/10 transition active:scale-95"
+          >
+            <UserCircle className="w-[18px] h-[18px]" />
+          </button>
           <button
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to Day (Light)' : 'Switch to Night (Dark)'}

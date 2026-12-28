@@ -1,9 +1,11 @@
 ﻿import React, { useState } from 'react';
 import {
-  Pencil,
+  Plus,
   Spline,
   Paintbrush,
+  Type,
   LayoutGrid,
+  Scissors,
   Sparkles,
   Grid3x3,
   AlignBottom,
@@ -24,17 +26,23 @@ import {
   GripVertical,
   RotateCcw,
   Settings,
+  UserCircle,
 } from '../icons';
+import { motion } from 'framer-motion';
 import type { StudioMode } from '../../types/symmetry';
+import { UI_LABELS } from '../../i18n/labels';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { SymmetryMark } from '../home/SymmetryMark';
 import { DraggableBox } from './DraggableBox';
 
-const MODES: { id: StudioMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'sketch', label: 'Sketch', icon: <Pencil className="w-3.5 h-3.5" /> },
-  { id: 'vector', label: 'Vector', icon: <Spline className="w-3.5 h-3.5" /> },
-  { id: 'pixel', label: 'Pixel', icon: <Paintbrush className="w-3.5 h-3.5" /> },
-  { id: 'layout', label: 'Layout', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+const MODE_DEFS: { id: StudioMode; icon: React.ReactNode }[] = [
+  { id: 'create', icon: <Plus className="w-3.5 h-3.5" /> },
+  { id: 'vector', icon: <Spline className="w-3.5 h-3.5" /> },
+  { id: 'pixel', icon: <Paintbrush className="w-3.5 h-3.5" /> },
+  { id: 'typography', icon: <Type className="w-3.5 h-3.5" /> },
+  { id: 'layout', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+  { id: 'slice', icon: <Scissors className="w-3.5 h-3.5" /> },
+  { id: 'aiPro', icon: <Sparkles className="w-3.5 h-3.5" /> },
 ];
 
 export const TopBar: React.FC = () => {
@@ -44,6 +52,7 @@ export const TopBar: React.FC = () => {
     mode,
     setMode,
     theme,
+    language,
     toggleTheme,
     viewport,
     setViewport,
@@ -56,6 +65,7 @@ export const TopBar: React.FC = () => {
     openPanel,
     setHelpOpen,
     setSettingsOpen,
+    setProfileOpen,
     setNewDocOpen,
     selectedLayerId,
     alignSelectedLayer,
@@ -63,6 +73,8 @@ export const TopBar: React.FC = () => {
     setFloatOffset,
     resetFloats,
   } = useSymmetryStore();
+
+  const labels = UI_LABELS[language];
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [alignOpen, setAlignOpen] = useState(false);
@@ -93,21 +105,30 @@ export const TopBar: React.FC = () => {
             <GripVertical className="w-3.5 h-3.5" />
           </div>
 
-          {MODES.map((m) => {
+          {MODE_DEFS.map((m) => {
             const active = mode === m.id;
             return (
-              <button
+              <motion.button
                 key={m.id}
+                layout
+                whileTap={{ scale: 0.94 }}
                 onClick={() => setMode(m.id)}
-                className={`h-7 px-2.5 sm:px-3 rounded-full text-[11.5px] font-medium flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap ${
+                className={`relative h-7 px-2.5 sm:px-3 rounded-full text-[11.5px] font-medium flex items-center gap-1.5 transition-colors duration-200 whitespace-nowrap ${
                   active
-                    ? 'bg-[#58EEFF] text-white shadow-[0_3px_14px_rgba(88,238,255,0.45)]'
+                    ? 'text-white'
                     : 'text-[#aeb8c6] hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="symActiveModePill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-[#58EEFF] shadow-[0_3px_14px_rgba(0,85,255,0.45)] -z-10"
+                  />
+                )}
                 {m.icon}
-                <span className="hidden md:inline">{m.label}</span>
-              </button>
+                <span className="hidden md:inline">{labels.modes[m.id]}</span>
+              </motion.button>
             );
           })}
 
@@ -244,11 +265,18 @@ export const TopBar: React.FC = () => {
         )}
       </DraggableBox>
 
-      {/* Right: Quick Settings (UI Color), Export & Help Pill */}
+      {/* Right: Account/Billing, Quick Settings (UI Color), Export & Help Pill */}
       <div className="sym-dock h-9 sm:h-10 shrink-0 rounded-full px-1 sm:px-1.5 flex items-center gap-0.5 sm:gap-1 pointer-events-auto">
         <button
+          onClick={() => setProfileOpen(true)}
+          title={labels.profile}
+          className="w-7 h-7 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#58EEFF] hover:bg-white/10 transition"
+        >
+          <UserCircle className="w-4 h-4" />
+        </button>
+        <button
           onClick={() => setSettingsOpen(true)}
-          title="Studio Settings & UI Primary Color"
+          title={labels.settings}
           className="w-7 h-7 rounded-full flex items-center justify-center text-[#cbd5e1] hover:text-[#58EEFF] hover:bg-white/10 transition"
         >
           <Settings className="w-4 h-4" />

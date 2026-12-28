@@ -130,7 +130,30 @@ export const BrushPanel: React.FC = () => {
     }
 
     if (ext === 'abr' || ext === 'brushset' || ext === 'brush') {
-      showToast('Use .symbrush, .json, or PNG/SVG brush tip image');
+      const reader = new FileReader();
+      reader.onload = () => {
+        let verLabel = 'v1';
+        if (ext === 'abr' && reader.result instanceof ArrayBuffer && reader.result.byteLength >= 4) {
+          const view = new DataView(reader.result);
+          const maj = view.getUint16(0, false);
+          const min = view.getUint16(2, false);
+          verLabel = `ABR v${maj}.${min}`;
+        }
+        addCustomBrush({
+          id: uid('brsh'),
+          name: `${baseName.slice(0, 20)} (${verLabel})`,
+          size: Math.max(8, brush.size),
+          opacity: 86,
+          flow: 78,
+          stabilizer: 40,
+          blur: 1.5,
+          dashed: false,
+          glow: false,
+          spacing: 30,
+        });
+        showToast(`Loaded ${verLabel} preset metadata (proprietary tip raster fallback)`);
+      };
+      reader.readAsArrayBuffer(file);
       return;
     }
 
@@ -243,7 +266,7 @@ export const BrushPanel: React.FC = () => {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".json,.symbrush,.png,.svg,.webp,.jpg,.jpeg"
+          accept=".json,.symbrush,.abr,.brush,.brushset,.png,.svg,.webp,.jpg,.jpeg"
           onChange={handleImportBrush}
           className="hidden"
         />
@@ -378,6 +401,33 @@ export const BrushPanel: React.FC = () => {
         >
           Glow FX
         </button>
+      </div>
+
+      {/* v3.0 Online / Curated Brush Library */}
+      <div className="sym-subcard rounded-2xl p-2.5 space-y-1.5">
+        <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Online Brush Library</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[
+            { name: 'Manga Inker', size: 3.5, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false },
+            { name: 'Watercolor', size: 22, opacity: 45, flow: 55, blur: 5, dashed: false, glow: false },
+            { name: 'Charcoal', size: 10, opacity: 70, flow: 75, blur: 1, dashed: false, glow: false },
+            { name: 'Calligraphy', size: 7, opacity: 96, flow: 92, blur: 0, dashed: false, glow: false },
+            { name: 'Halftone', size: 8, opacity: 85, flow: 90, blur: 0, dashed: true, glow: false },
+            { name: 'Laser Glow', size: 5, opacity: 100, flow: 100, blur: 1, dashed: false, glow: true },
+          ].map((pack) => (
+            <button
+              key={pack.name}
+              onClick={() => {
+                addCustomBrush({ id: uid('brsh'), ...pack, stabilizer: 45 });
+                showToast(`Added "${pack.name}" from Brush Library`);
+              }}
+              className="h-7 px-2 rounded-full bg-white/[0.06] hover:bg-[#58EEFF] hover:!text-white text-[10px] flex items-center justify-between transition"
+            >
+              <span className="truncate">{pack.name}</span>
+              <Plus className="w-3 h-3 shrink-0" />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
