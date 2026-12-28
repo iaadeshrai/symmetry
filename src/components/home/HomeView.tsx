@@ -8,8 +8,6 @@ import {
   Copy,
   Trash2,
   Download,
-  Play,
-  BookOpen,
   Sparkles,
   FileJson,
   CheckCircle2,
@@ -19,7 +17,7 @@ import {
 } from '../icons';
 import { UI_LABELS } from '../../i18n/labels';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
-import { DOC_TEMPLATES, LEARN_LESSONS, uid } from '../../state/sampleData';
+import { uid } from '../../state/sampleData';
 import { IMPORT_ACCEPT_LIST } from '../../types/io';
 import { detectFormatFromFile, validateImportFile } from '../../io/capabilities';
 import { serializeDocToSvg } from '../../canvas/svgHelpers';
@@ -30,7 +28,6 @@ import { NewDocModal } from './NewDocModal';
 export const HomeView: React.FC = () => {
   const {
     docs,
-    homeTab,
     setHomeTab,
     language,
     theme,
@@ -38,7 +35,6 @@ export const HomeView: React.FC = () => {
     openDocument,
     duplicateDocument,
     deleteDocument,
-    createDocument,
     setPendingImport,
     setNewDocOpen,
     setHelpOpen,
@@ -108,31 +104,16 @@ export const HomeView: React.FC = () => {
           </span>
         </button>
 
-        {/* Center: Pill Segmented Switcher */}
-        <nav className="sym-dock h-11 rounded-full p-1 flex items-center gap-0.5">
-          {(
-            [
-              { id: 'docs', label: labels.openDocs },
-              { id: 'learn', label: labels.learn },
-              { id: 'templates', label: labels.myTemplates },
-            ] as const
-          ).map((t) => {
-            const active = homeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setHomeTab(t.id)}
-                className={`h-9 px-4 sm:px-5 rounded-full text-[12.5px] font-medium transition-all duration-200 whitespace-nowrap ${
-                  active
-                    ? 'bg-[#58EEFF] text-white shadow-[0_4px_14px_rgba(88,238,255,0.4)]'
-                    : 'text-[#9aa5b5] hover:text-white hover:bg-white/[0.06]'
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </nav>
+        {/* Center: Clean Open Docs Pill (Learn & Templates removed) */}
+        <div className="sym-dock h-10 rounded-full px-4 flex items-center gap-2 text-[12.5px] font-medium">
+          <span className="w-2 h-2 rounded-full bg-[#58EEFF]" />
+          <span>{labels.openDocs}</span>
+          {docs.length > 0 && (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-black/10 opacity-75">
+              {docs.length}
+            </span>
+          )}
+        </div>
 
         {/* Right: Account/Billing + Day/Night + Folder / Open + Primary Plus Button */}
         <div className="sym-dock h-11 rounded-full p-1 flex items-center gap-1">
@@ -169,8 +150,7 @@ export const HomeView: React.FC = () => {
 
       {/* Main Content Grid */}
       <main className="relative z-10 flex-1 overflow-y-auto sym-scroll px-5 sm:px-7 pt-3 pb-24">
-        {homeTab === 'docs' && (
-          docs.length === 0 ? (
+        {docs.length === 0 ? (
             <div className="min-h-[60vh] flex flex-col items-center justify-center text-center space-y-4 animate-sym-pop">
               <SymmetryMark size={52} />
               <div className="space-y-1">
@@ -304,92 +284,7 @@ export const HomeView: React.FC = () => {
               </span>
             </button>
           </div>
-          )
-        )}
-
-        {homeTab === 'learn' && (
-          <div className="max-w-[1160px] space-y-4 animate-sym-pop">
-            <div className="flex items-center gap-2 text-[#9aa5b5] text-xs">
-              <BookOpen className="w-4 h-4 text-[#58EEFF]" />
-              Guided interactive workflows — tap any lesson to open a practice artboard.
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {LEARN_LESSONS.map((lesson) => (
-                <div
-                  key={lesson.id}
-                  onClick={() => {
-                    if (docs[0]) {
-                      openDocument(docs[0].id);
-                      showToast(`Lesson: ${lesson.title}`);
-                    }
-                  }}
-                  className="sym-subcard rounded-[20px] p-5 hover:border-[#58EEFF]/50 transition cursor-pointer group flex items-start gap-4"
-                >
-                  <div
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition group-hover:scale-105"
-                    style={{ backgroundColor: `${lesson.color}22`, color: lesson.color }}
-                  >
-                    <Play className="w-5 h-5 fill-current" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-white">{lesson.title}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.07] text-[#9aa5b5]">
-                        {lesson.level}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#8b95a5] leading-relaxed">{lesson.summary}</p>
-                    <div className="text-[10.5px] font-mono text-[#7c8797] pt-1">
-                      {lesson.duration} · Interactive Canvas
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {homeTab === 'templates' && (
-          <div className="max-w-[1280px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-sym-pop">
-            {DOC_TEMPLATES.map((tpl) => (
-              <div
-                key={tpl.id}
-                onClick={() =>
-                  createDocument({
-                    title: tpl.name,
-                    width: tpl.width,
-                    height: tpl.height,
-                    background: tpl.background,
-                    withCurvedText: tpl.id === 'tpl-badge',
-                  })
-                }
-                className="sym-subcard rounded-[20px] p-4 hover:border-[#58EEFF]/60 transition cursor-pointer group space-y-3"
-              >
-                <div
-                  className="aspect-[16/10] rounded-xl flex items-center justify-center border border-white/10 overflow-hidden relative"
-                  style={{ backgroundColor: tpl.background }}
-                >
-                  <div
-                    className="w-16 h-16 rounded-2xl border-2 transition-transform group-hover:scale-110 group-hover:rotate-6"
-                    style={{ borderColor: tpl.accent, backgroundColor: `${tpl.accent}22` }}
-                  />
-                  <span className="absolute bottom-2 right-2 text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-black/55 text-white/85">
-                    {tpl.width}×{tpl.height}
-                  </span>
-                </div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">{tpl.name}</h3>
-                    <p className="text-[11px] text-[#8b95a5]">{tpl.description}</p>
-                  </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#58EEFF]/15 text-[#58EEFF] shrink-0">
-                    {tpl.category}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          )}
       </main>
 
       {/* Bottom Floating Bar: Settings/Help (left) + Status Badge (right) */}

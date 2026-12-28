@@ -26,8 +26,9 @@ const VerticalPillSlider: React.FC<PillSliderProps> = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min)));
-  // Thumb rides inside 108px track minus 28px thumb minus 4px padding = 76px travel
-  const thumbTop = 2 + (1 - pct) * 76;
+  // Thumb rides inside 120px track minus 28px thumb minus 4px padding = 88px travel
+  const thumbTop = 2 + (1 - pct) * 88;
+  const fillPct = Math.round(pct * 100);
 
   const updateFromClientY = (clientY: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -61,6 +62,15 @@ const VerticalPillSlider: React.FC<PillSliderProps> = ({
         onDragState(false);
       }}
     >
+      {/* Procreate live vertical level fill inside capsule */}
+      <span
+        className="absolute inset-x-[3px] bottom-[3px] rounded-full opacity-25 pointer-events-none transition-all duration-75"
+        style={{
+          height: `calc(${fillPct}% - 4px)`,
+          minHeight: '6px',
+          backgroundColor: 'var(--sym-primary)',
+        }}
+      />
       {/* Subtle Procreate center tick mark */}
       <span
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-[3px] rounded-full opacity-35 pointer-events-none"
@@ -125,7 +135,7 @@ export const ContextSubBar: React.FC = () => {
     <DraggableBox
       offset={floats.subBar}
       onChange={(p) => setFloatOffset('subBar', p)}
-      className="fixed left-[70px] top-1/2 -translate-y-1/2 z-30 hidden sm:flex items-center gap-2.5"
+      className="fixed left-[64px] top-1/2 -translate-y-1/2 z-30 flex items-center gap-2.5"
     >
       <div className="flex flex-col items-center gap-2.5 animate-sym-slide-left">
         {/* Top compact ColorDrop swatch pill */}
@@ -160,25 +170,35 @@ export const ContextSubBar: React.FC = () => {
           />
         </div>
 
-        {/* Procreate Image-2 Stacked Capsule Sliders: Size (top) + Opacity (bottom) */}
-        <VerticalPillSlider
-          value={strokeWidth}
-          min={1}
-          max={400}
-          showAccentDash
-          label={`Brush Size (${strokeWidth} pt)`}
-          onChange={setStrokeWidth}
-          onDragState={(active) => setHudMode(active ? 'size' : null)}
-        />
+        {/* Procreate Image-2 Stacked Capsule Sliders: Size (top, 1-400pt) + Opacity (bottom) */}
+        <div className="flex flex-col items-center gap-0.5">
+          <VerticalPillSlider
+            value={strokeWidth}
+            min={1}
+            max={400}
+            showAccentDash
+            label={`Brush Size (${strokeWidth} pt)`}
+            onChange={setStrokeWidth}
+            onDragState={(active) => setHudMode(active ? 'size' : null)}
+          />
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full sym-dock leading-none">
+            {strokeWidth}
+          </span>
+        </div>
 
-        <VerticalPillSlider
-          value={brushOpacity}
-          min={10}
-          max={100}
-          label={`Opacity (${brushOpacity}%)`}
-          onChange={setBrushOpacity}
-          onDragState={(active) => setHudMode(active ? 'opacity' : null)}
-        />
+        <div className="flex flex-col items-center gap-0.5">
+          <VerticalPillSlider
+            value={brushOpacity}
+            min={10}
+            max={100}
+            label={`Opacity (${brushOpacity}%)`}
+            onChange={setBrushOpacity}
+            onDragState={(active) => setHudMode(active ? 'opacity' : null)}
+          />
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full sym-dock leading-none">
+            {brushOpacity}%
+          </span>
+        </div>
       </div>
 
       {/* Live Procreate Floating Glass Size / Opacity Preview Card */}

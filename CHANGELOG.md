@@ -2,6 +2,16 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.3.0] — 2026-12-28
+### Added / Restored
+- **Always-Visible Procreate Side Brush Size & Opacity Sliders (`ContextSubBar.tsx`):** Removed `hidden sm:flex` so the side vertical glass capsule sliders (`1–400 pt` brush size + `10–100%` opacity) appear on every screen size including phones & tablets, upgraded with live level fill inside each capsule and numeric readout pills.
+
+### Removed
+- **Clean Home Hub (`HomeView.tsx`):** Removed `Learn` and `My Templates` tabs and sections so Home opens directly to your clean `Open Docs` workspace.
+- **Android APK bumped to `versionCode 6` / `versionName "3.3.0"`.**
+
+---
+
 ## [v3.2.0] — 2026-12-28
 ### Added
 - **FX Drop Shadow Angle Dial + `X ±` / `Y ±` & Distance (`FxPanel.tsx`):** Interactive circular Angle dial (`-180°` to `+180°`), polar `Distance` (`0–120 px`), independent **`X ±`** and **`Y ±`** sliders + numeric inputs (`-100` to `+100`), `Blur` (`0–100 px`), Shadow color picker, and signed `±` Hue readout.
