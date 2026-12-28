@@ -2,6 +2,13 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v3.8.0] — 2026-12-28
+### Added
+- **Payee Name `Symmetry Design` & Card Auth 3DS Flow (`ProfileModal.tsx`):** Updated Billing checkout to prominently display **`Symmetry Design`** and added a **Card Auth (`₹499`)** option with formatted card number, Luhn validation, expiry (`MM/YY`), CVV, and in-memory-only 3DS OTP verification (clears card fields immediately, clearly labeled Sandbox mode until live Razorpay/Stripe backend keys are connected).
+- **Android APK bumped to `versionCode 11` / `versionName "3.8.0"`.**
+
+---
+
 ## [v3.7.0] — 2026-12-28
 ### Changed
 - **Unity Ads Pop-Up Schedule (`UnityInterstitialPopup.tsx`):** Shows the pop-up ad **on first Home screen launch** (1.5s welcome delay, once per fresh session) and then automatically repeats **every 30 minutes** anywhere inside the app (Home or Editor). Still auto-disabled after `₹499` Lifetime Pro activation.

@@ -31,6 +31,74 @@ export const ProfileModal: React.FC = () => {
   const [name, setName] = useState(userProfile.name === 'Guest Designer' ? '' : userProfile.name);
   const [otpInput, setOtpInput] = useState('');
   const [upiQrUrl, setUpiQrUrl] = useState<string>('');
+  // In-memory-only Card Auth fields (never persisted to localStorage!)
+  const [cardName, setCardName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [cardOtpSent, setCardOtpSent] = useState<string | null>(null);
+  const [cardOtpInput, setCardOtpInput] = useState('');
+
+  const formatCardNum = (raw: string) =>
+    raw.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+
+  const formatExpiry = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+  };
+
+  const luhnValid = (digits: string) => {
+    if (digits.length < 13) return false;
+    let sum = 0;
+    let alt = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let n = parseInt(digits[i], 10);
+      if (alt) {
+        n *= 2;
+        if (n > 9) n -= 9;
+      }
+      sum += n;
+      alt = !alt;
+    }
+    return sum % 10 === 0;
+  };
+
+  const handleCardAuthStart = () => {
+    const digits = cardNumber.replace(/\D/g, '');
+    if (!cardName.trim()) {
+      showToast('Enter cardholder name');
+      return;
+    }
+    if (!luhnValid(digits)) {
+      showToast('Invalid card number (Luhn check failed)');
+      return;
+    }
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
+      showToast('Enter expiry as MM/YY');
+      return;
+    }
+    if (cardCvv.replace(/\D/g, '').length < 3) {
+      showToast('Enter 3–4 digit CVV');
+      return;
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setCardOtpSent(code);
+    showToast(`3DS Card Auth OTP (Sandbox): ${code}`);
+  };
+
+  const handleCardAuthVerify = () => {
+    if (!cardOtpSent || cardOtpInput.trim() !== cardOtpSent) {
+      showToast('Invalid 3DS OTP code');
+      return;
+    }
+    // Clear sensitive card inputs immediately from memory
+    setCardNumber('');
+    setCardExpiry('');
+    setCardCvv('');
+    setCardOtpSent(null);
+    setCardOtpInput('');
+    completeLifetimePurchase();
+  };
 
   const effectiveUpi = (billing.upiId || '').trim();
   const upiUri = effectiveUpi
@@ -253,7 +321,7 @@ export const ProfileModal: React.FC = () => {
                 <div className="sym-subcard rounded-2xl p-3.5 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-[#58EEFF]">
-                      <CreditCard className="w-4 h-4" /> Lifetime One-Time Purchase
+                      <CreditCard className="w-4 h-4" /> Symmetry Design · Lifetime Pro
                     </span>
                     <span className="text-xs font-mono">{billing.amountLabel}</span>
                   </div>
@@ -268,11 +336,11 @@ export const ProfileModal: React.FC = () => {
                 </div>
 
                 <div className="sym-subcard rounded-2xl p-3 space-y-2">
-                  <span className="text-[10px] uppercase tracking-wider text-[#8b95a5]">Payment Provider</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#8b95a5]">Pay to: Symmetry Design</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {([
                       ['upi_direct', 'Direct UPI (₹499)'],
-                      ['razorpay', 'Razorpay (UPI/Card)'],
+                      ['razorpay', 'Card Auth (₹499)'],
                       ['stripe', 'Stripe Global'],
                       ['apple_iap', 'Apple IAP'],
                       ['google_iap', 'Google Play IAP'],
@@ -289,6 +357,84 @@ export const ProfileModal: React.FC = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* Card Auth & 3DS OTP Verification (Sandbox / In-Memory Only) */}
+                {(billing.provider === 'razorpay' || billing.provider === 'stripe') && (
+                  <div className="sym-subcard rounded-2xl p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#58EEFF]">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Card Auth · Symmetry Design
+                      </span>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                        Sandbox
+                      </span>
+                    </div>
+                    <input
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value)}
+                      placeholder="Cardholder Name"
+                      className="w-full h-8 px-3 rounded-full bg-black/15 text-[11px] outline-none"
+                    />
+                    <input
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(formatCardNum(e.target.value))}
+                      placeholder="Card Number (e.g. 4242 4242 4242 4242)"
+                      inputMode="numeric"
+                      className="w-full h-8 px-3 rounded-full bg-black/15 text-[11px] font-mono outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input
+                        value={cardExpiry}
+                        onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
+                        placeholder="MM/YY"
+                        inputMode="numeric"
+                        className="h-8 px-3 rounded-full bg-black/15 text-[11px] font-mono outline-none"
+                      />
+                      <input
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="CVV"
+                        type="password"
+                        inputMode="numeric"
+                        className="h-8 px-3 rounded-full bg-black/15 text-[11px] font-mono outline-none"
+                      />
+                    </div>
+                    {!cardOtpSent ? (
+                      <button
+                        type="button"
+                        onClick={handleCardAuthStart}
+                        className="w-full h-8 rounded-full bg-[#58EEFF] text-white text-[10.5px] font-medium active:scale-95 transition"
+                      >
+                        Authenticate Card & Send 3DS OTP (₹499)
+                      </button>
+                    ) : (
+                      <div className="space-y-1.5 pt-0.5">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="text-[#58EEFF]">3DS OTP Code</span>
+                          <span className="font-mono text-[#8b95a5]">Demo: {cardOtpSent}</span>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <input
+                            value={cardOtpInput}
+                            onChange={(e) => setCardOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="6-digit OTP"
+                            className="flex-1 h-8 px-3 rounded-full bg-black/15 font-mono text-center tracking-widest text-xs outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleCardAuthVerify}
+                            className="px-3.5 h-8 rounded-full bg-[#58EEFF] text-white text-[10.5px] font-medium active:scale-95 transition"
+                          >
+                            Verify
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <p className="text-[9.5px] text-[#8b95a5]">
+                      Sandbox preview: card inputs clear immediately after verify and are never stored. Connect Razorpay/Stripe backend for live charges.
+                    </p>
+                  </div>
+                )}
 
                 {/* Direct Owner UPI QR Payment Section */}
                 {billing.provider === 'upi_direct' && (
