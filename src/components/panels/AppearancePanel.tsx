@@ -22,7 +22,8 @@ export const AppearancePanel: React.FC = () => {
     setDocColorSpace,
     addArtboardPage,
     switchArtboardPage,
-    deleteArtboardPage,
+    updateArtboardPageMeta,
+    requestDeleteArtboard,
     setNewDocOpen,
     viewport,
     setViewport,
@@ -41,6 +42,7 @@ export const AppearancePanel: React.FC = () => {
       ? [{ id: `${doc.id}_ab1`, name: 'Artboard 1', width: doc.width, height: doc.height, colorSpace: doc.colorSpace, background: doc.background, layers: doc.layers }]
       : [];
   const activeAbId = doc?.activeArtboardId || pages[0]?.id;
+  const activePage = pages.find((p) => p.id === activeAbId) || pages[0];
 
   useEffect(() => {
     if (doc) {
@@ -118,7 +120,7 @@ export const AppearancePanel: React.FC = () => {
                   </button>
                   {pages.length > 1 && (
                     <button
-                      onClick={() => deleteArtboardPage(ab.id)}
+                      onClick={() => requestDeleteArtboard(ab.id)}
                       title="Delete artboard"
                       className="w-5 h-5 rounded-full hover:bg-black/20 flex items-center justify-center shrink-0"
                     >
@@ -164,18 +166,43 @@ export const AppearancePanel: React.FC = () => {
           </div>
         </div>
 
+        {activePage && (
+          <div className="sym-subcard rounded-2xl p-3 space-y-1.5">
+            <div className="text-[10.5px] uppercase tracking-wider text-[#8b95a5]">Active Artboard Name</div>
+            <input
+              value={activePage.name}
+              onChange={(e) => updateArtboardPageMeta(activePage.id, { name: e.target.value })}
+              placeholder="Artboard name"
+              className="w-full h-8 px-3 rounded-full bg-black/20 border border-white/10 text-xs outline-none focus:border-[#58EEFF]"
+            />
+          </div>
+        )}
+
         <div className="text-[10.5px] uppercase tracking-wider text-[#8b95a5]">Artboard Background</div>
         <div className="flex items-center gap-2 flex-wrap">
-          {['#0d1117', '#151b23', '#eef4f9', '#ECE9DA', '#58EEFF', '#ffffff'].map((hex) => (
+          {['#0d1117', '#151b23', '#eef4f9', '#ECE9DA', '#94FF9B', '#ffffff'].map((hex) => (
             <button
               key={hex}
               onClick={() => setArtboardBackground(hex)}
               className={`w-8 h-8 rounded-full border-2 transition ${
-                doc.background === hex ? 'border-[#58EEFF] scale-110' : 'border-white/20'
+                doc.background.toLowerCase() === hex.toLowerCase() ? 'border-[#58EEFF] scale-110' : 'border-white/20'
               }`}
               style={{ backgroundColor: hex }}
             />
           ))}
+          <label
+            title="Pick custom artboard background color"
+            className="relative w-8 h-8 rounded-full cursor-pointer overflow-hidden border-2 border-white/30"
+            style={{ background: 'conic-gradient(#f43f5e,#facc15,#4ade80,#58eeff,#3b82f6,#a78bfa,#f43f5e)' }}
+          >
+            <input
+              type="color"
+              value={doc.background}
+              onChange={(e) => setArtboardBackground(e.target.value)}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+          </label>
+          <span className="text-[10px] font-mono text-[#8b95a5] uppercase">{doc.background}</span>
         </div>
 
         <div className="sym-subcard rounded-2xl p-3 space-y-2.5">

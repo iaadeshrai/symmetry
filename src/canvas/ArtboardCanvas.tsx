@@ -86,9 +86,11 @@ export const ArtboardCanvas: React.FC = () => {
     setViewport,
     switchArtboardPage,
     addArtboardPage,
+    openPanel,
     addLayer,
     updateLayer,
     deleteLayer,
+    requestDeleteLayer,
     commitHistorySnapshot,
     applyColor,
     setTool,
@@ -399,7 +401,7 @@ export const ArtboardCanvas: React.FC = () => {
         setPenPoints([]);
         setSelectedLayer(null);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedLayerId) {
-        deleteLayer(selectedLayerId);
+        requestDeleteLayer(selectedLayerId);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1010,17 +1012,18 @@ export const ArtboardCanvas: React.FC = () => {
     }
   };
 
-  const renderSvgNode = (node: LayerNode): React.ReactNode => {
+  const renderSvgNode = (node: LayerNode, isReadOnly = false, idPrefix = ''): React.ReactNode => {
     if (!node.visible) return null;
     const tf = getLayerTransform(node);
     const hasBal = Boolean((node.fx.balRed ?? 0) !== 0 || (node.fx.balGreen ?? 0) !== 0 || (node.fx.balBlue ?? 0) !== 0);
-    const balId = `bal_${node.id}`;
+    const balId = `${idPrefix}bal_${node.id}`;
     const filterParts = buildFxFilterList(node.fx, node.noise, 'sym_noise_filter');
     if (hasBal) filterParts.push(`url(#${balId})`);
     const style: React.CSSProperties = {
       mixBlendMode: node.blendMode,
       filter: filterParts.length ? filterParts.join(' ') : undefined,
-      cursor: activeTool === 'eyedropper' ? 'crosshair' : activeTool === 'move' ? 'move' : undefined,
+      cursor: isReadOnly ? 'pointer' : activeTool === 'eyedropper' ? 'crosshair' : activeTool === 'move' ? 'move' : undefined,
+      pointerEvents: isReadOnly ? 'none' : undefined,
     };
     const strokeDash = node.stroke.dashed ? `${Math.max(6, node.stroke.width * 3)} ${Math.max(6, node.stroke.width * 2.5)}` : undefined;
     const balFilterEl = hasBal ? (
@@ -1038,20 +1041,20 @@ export const ArtboardCanvas: React.FC = () => {
       return (
         <g
           key={node.id}
-          data-sym-layer-id={node.id}
+          data-sym-layer-id={isReadOnly ? undefined : node.id}
           opacity={node.opacity}
           transform={tf || undefined}
           style={style}
         >
-          {(node.children || []).map(renderSvgNode)}
+          {(node.children || []).map((c) => renderSvgNode(c, isReadOnly, idPrefix))}
         </g>
       );
     }
 
-    const gradId = `grad_${node.id}`;
-    const opMaskId = `opmask_${node.id}`;
-    const opGradId = `opgrad_${node.id}`;
-    const clipId = `clip_${node.id}`;
+    const gradId = `${idPrefix}grad_${node.id}`;
+    const opMaskId = `${idPrefix}opmask_${node.id}`;
+    const opGradId = `${idPrefix}opgrad_${node.id}`;
+    const clipId = `${idPrefix}clip_${node.id}`;
     const resolvedFill = node.fillGradient ? `url(#${gradId})` : node.fill;
     const gradDef = node.fillGradient ? (() => {
       const g = node.fillGradient;
@@ -1094,7 +1097,7 @@ export const ArtboardCanvas: React.FC = () => {
           <stop offset="100%" stopColor="white" stopOpacity={node.opacityGradient.endOpacity / 100} />
         </linearGradient>
         <mask id={opMaskId}>
-          <rect x={-200} y={-200} width={doc.width + 400} height={doc.height + 400} fill={`url(#${opGradId})`} />
+          <rect x={-200} y={-200} width={5000} height={5000} fill={`url(#${opGradId})`} />
         </mask>
       </defs>
     ) : null;
@@ -1266,12 +1269,12 @@ export const ArtboardCanvas: React.FC = () => {
     }
 
     if (node.type === 'textPath') {
-      const pid = `live_arc_${node.id}`;
+      const pid = `${idPrefix}live_arc_${node.id}`;
       const cx = node.x + node.width / 2;
       const cy = node.y + node.height / 2;
       const r = node.arcRadius ?? Math.min(node.width, node.height) / 2;
       const arcD = arcPathD(cx, cy, r, node.arcAngle ?? 210);
-      const isSelected = node.id === selectedLayerId;
+      const isSelected = !isReadOnly && node.id === selectedLayerId;
 
       return (
         <g
@@ -1353,6 +1356,24 @@ export const ArtboardCanvas: React.FC = () => {
   };
 
   const bounds = selectedLayer && selectedLayer.type !== 'group' ? getLayerBounds(selectedLayer) : null;
+  const activeAbId = doc.activeArtboardId || doc.artboards?.[0]?.id || `${doc.id}_ab1`;
+  const boards = (doc.artboards && doc.artboards.length > 0
+    ? doc.artboards
+    : [{ id: `${doc.id}_ab1`, name: doc.title || 'Artboard 1', width: doc.width, height: doc.height, colorSpace: doc.colorSpace, background: doc.background, layers: doc.layers }]
+  ).map((ab) =>
+    ab.id === activeAbId
+      ? { ...ab, width: doc.width, height: doc.height, background: doc.background, colorSpace: doc.colorSpace, layers: doc.layers }
+      : ab
+  );
+  const plusBtnScale = Math.min(2.6, Math.max(0.55, 0.9 / Math.max(0.15, viewport.zoom)));
+  const fitAllBoards = () => {
+    const totalW = boards.reduce((sum, b) => sum + b.width, 0) + Math.max(0, boards.length - 1) * 88;
+    const maxH = Math.max(...boards.map((b) => b.height));
+    const vw = typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 180) : 1024;
+    const vh = typeof window !== 'undefined' ? Math.max(280, window.innerHeight - 190) : 640;
+    const fitZ = Math.max(0.02, Math.min(1, Math.min(vw / Math.max(1, totalW), vh / Math.max(1, maxH))));
+    setViewport({ zoom: fitZ, panX: 0, panY: 0 });
+  };
   const cursorCls = spaceDown || activeTool === 'hand'
     ? 'cursor-grab active:cursor-grabbing'
     : activeTool === 'zoom'
@@ -1371,46 +1392,14 @@ export const ArtboardCanvas: React.FC = () => {
       onPointerLeave={() => { if (dropperLoupe) setDropperLoupe(null); }}
       className={`relative w-full h-full sym-canvas-bg overflow-hidden flex items-center justify-center touch-none ${cursorCls}`}
     >
-      {/* Scaled & Panned Artboard Frame */}
+      {/* Scaled & Panned Multi-Artboard Desk (ALL Pages Side-by-Side like Affinity Studio!) */}
       <div
-        className="relative will-change-transform transition-[box-shadow] duration-200"
+        className="relative will-change-transform flex items-start gap-[88px]"
         style={{
           transform: `translate(${viewport.panX}px, ${viewport.panY}px) scale(${viewport.zoom})`,
         }}
       >
-        {/* Artboard Title Label + Color Space Badge above frame */}
-        <div
-          className="absolute -top-8 left-0 text-[16px] font-mono tracking-wide text-[#8b95a5] whitespace-nowrap pointer-events-none flex items-center gap-2"
-          style={{ transformOrigin: 'left bottom', transform: `scale(${Math.min(1.5, Math.max(0.75, 0.8 / viewport.zoom))})` }}
-        >
-          <span>{doc.artboards && doc.artboards.length > 0 ? (doc.artboards.find((a) => a.id === doc.activeArtboardId)?.name || doc.title) : doc.title}</span>
-          <span className="opacity-50">{doc.width}×{doc.height}</span>
-          <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${doc.colorSpace === 'CMYK' ? 'bg-amber-500/25 text-amber-400' : 'bg-[#58EEFF]/20 text-[#58EEFF]'}`}>
-            {doc.colorSpace}
-          </span>
-          {doc.artboards && doc.artboards.length > 1 && (
-            <span className="opacity-60 text-[12px]">({doc.artboards.findIndex((a) => a.id === doc.activeArtboardId) + 1}/{doc.artboards.length})</span>
-          )}
-        </div>
-
-        <motion.div
-          key={doc.activeArtboardId || doc.id}
-          initial={{ opacity: 0.72, y: 12, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-        >
-        <svg
-          ref={svgRef}
-          data-sym-artboard="true"
-          width={doc.width}
-          height={doc.height}
-          viewBox={`0 0 ${doc.width} ${doc.height}`}
-          className={`block rounded-[2px] border border-black/10 ${viewport.showBleed ? 'overflow-visible' : ''}`}
-          style={{
-            backgroundColor: doc.background,
-            filter: doc.colorSpace === 'CMYK' ? 'saturate(0.88) contrast(0.98)' : undefined,
-          }}
-        >
+        <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
           <defs>
             <pattern id="sym_grid_pattern" width="60" height="60" patternUnits="userSpaceOnUse">
               <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(88,238,255,0.18)" strokeWidth="1" />
@@ -1424,80 +1413,136 @@ export const ArtboardCanvas: React.FC = () => {
               <feBlend in="SourceGraphic" in2="soft" mode="overlay" />
             </filter>
           </defs>
+        </svg>
 
-          {/* Optional Grid Overlay */}
-          {viewport.showGrid && (
-            <rect width={doc.width} height={doc.height} fill="url(#sym_grid_pattern)" pointerEvents="none" />
-          )}
+        {boards.map((board, bIdx) => {
+          const isActiveBoard = board.id === activeAbId;
+          const isLastBoard = bIdx === boards.length - 1;
+          const prefix = `${board.id.replace(/[^a-zA-Z0-9_]/g, '')}_`;
 
-          {/* v3.0 Live Master Page Overlay (Header / Footer / Columns) */}
-          {(() => {
-            const activePage = (doc.artboards || []).find((a) => a.id === doc.activeArtboardId);
-            const mst = activePage?.masterPageId ? (doc.masterPages || []).find((m) => m.id === activePage.masterPageId) : null;
-            if (!mst) return null;
-            const pad = Math.round(Math.min(doc.width, doc.height) * 0.045);
-            const colGap = 24;
-            const colW = mst.showColumns > 1 ? (doc.width - pad * 2 - colGap * (mst.showColumns - 1)) / mst.showColumns : 0;
-            return (
-              <g data-sym-overlay="true" pointerEvents="none">
-                {mst.showMarginFrame && (
-                  <rect x={pad} y={pad} width={doc.width - pad * 2} height={doc.height - pad * 2} fill="none" stroke={mst.accentColor} strokeWidth={1.5} strokeDasharray="8 6" opacity={0.35} />
-                )}
-                {mst.showColumns > 1 &&
-                  Array.from({ length: mst.showColumns }).map((_, i) => (
-                    <rect
-                      key={i}
-                      x={pad + i * (colW + colGap)}
-                      y={pad}
-                      width={colW}
-                      height={doc.height - pad * 2}
-                      fill={mst.accentColor}
-                      opacity={0.04}
-                    />
-                  ))}
-                {mst.showHeader && (
-                  <text x={pad} y={pad - 12} fill={mst.accentColor} fontSize={Math.max(12, Math.round(doc.height * 0.015))} fontFamily="Manrope, sans-serif" opacity={0.7}>
-                    {mst.headerText}
-                  </text>
-                )}
-                {mst.showFooter && (
-                  <text x={pad} y={doc.height - pad + Math.max(16, Math.round(doc.height * 0.02))} fill={mst.accentColor} fontSize={Math.max(11, Math.round(doc.height * 0.014))} fontFamily="Manrope, sans-serif" opacity={0.6}>
-                    {mst.footerText} {((doc.artboards || []).findIndex((a) => a.id === activePage?.id) + 1) || 1}
-                  </text>
-                )}
-              </g>
-            );
-          })()}
+          return (
+            <div key={board.id} className="relative shrink-0 group/ab">
+              {/* Clickable Artboard Title Header — tap to select & customize Size / BG Color / Name! */}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  switchArtboardPage(board.id);
+                  setSelectedLayer(null);
+                  openPanel('appearance');
+                }}
+                title="Click to select Artboard & customize Size / Color"
+                className={`absolute -top-9 left-0 text-[15px] font-mono tracking-wide whitespace-nowrap flex items-center gap-2 px-2.5 py-0.5 rounded-full transition ${
+                  isActiveBoard
+                    ? 'bg-[#58EEFF]/20 text-[#0f172a]'
+                    : 'text-[#8b95a5] hover:bg-white/20 hover:text-[#0f172a]'
+                }`}
+                style={{ transformOrigin: 'left bottom', transform: `scale(${Math.min(1.8, Math.max(0.75, 0.85 / Math.max(0.15, viewport.zoom)))})` }}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                  style={{ backgroundColor: board.background }}
+                />
+                <span className="font-medium">{board.name || `Artboard ${bIdx + 1}`}</span>
+                <span className="opacity-55">{board.width}×{board.height}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${board.colorSpace === 'CMYK' ? 'bg-amber-500/25 text-amber-600' : 'bg-[#58EEFF]/30 text-[#06141a]'}`}>
+                  {board.colorSpace}
+                </span>
+              </button>
 
-          {/* Optional Print Bleed (3mm ≈ 36px) & Safe Margin Guides */}
-          {viewport.showBleed && (
-            <g data-sym-overlay="true" pointerEvents="none">
-              <rect
-                x={-36}
-                y={-36}
-                width={doc.width + 72}
-                height={doc.height + 72}
-                fill="none"
-                stroke="#58EEFF"
-                strokeWidth={2 / Math.max(0.25, viewport.zoom)}
-                strokeDasharray="12 8"
-              />
-              <rect
-                x={Math.round(doc.width * 0.05)}
-                y={Math.round(doc.height * 0.05)}
-                width={Math.round(doc.width * 0.9)}
-                height={Math.round(doc.height * 0.9)}
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth={1.5 / Math.max(0.25, viewport.zoom)}
-                strokeDasharray="8 6"
-                opacity={0.7}
-              />
-            </g>
-          )}
+              {isActiveBoard ? (
+                <motion.div
+                  key={board.id}
+                  initial={{ opacity: 0.85, scale: 0.99 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 32 }}
+                  className="relative"
+                >
+                  <svg
+                    ref={svgRef}
+                    data-sym-artboard="true"
+                    width={board.width}
+                    height={board.height}
+                    viewBox={`0 0 ${board.width} ${board.height}`}
+                    className={`block rounded-[2px] border-2 border-[#58EEFF] ${viewport.showBleed ? 'overflow-visible' : ''}`}
+                    style={{
+                      backgroundColor: board.background,
+                      filter: board.colorSpace === 'CMYK' ? 'saturate(0.88) contrast(0.98)' : undefined,
+                    }}
+                  >
+                    {/* Optional Grid Overlay */}
+                    {viewport.showGrid && (
+                      <rect width={board.width} height={board.height} fill="url(#sym_grid_pattern)" pointerEvents="none" />
+                    )}
 
-          {/* Render All Document Layers */}
-          {doc.layers.map(renderSvgNode)}
+                    {/* Live Master Page Overlay (Header / Footer / Columns) */}
+                    {(() => {
+                      const mst = board.masterPageId ? (doc.masterPages || []).find((m) => m.id === board.masterPageId) : null;
+                      if (!mst) return null;
+                      const pad = Math.round(Math.min(board.width, board.height) * 0.045);
+                      const colGap = 24;
+                      const colW = mst.showColumns > 1 ? (board.width - pad * 2 - colGap * (mst.showColumns - 1)) / mst.showColumns : 0;
+                      return (
+                        <g data-sym-overlay="true" pointerEvents="none">
+                          {mst.showMarginFrame && (
+                            <rect x={pad} y={pad} width={board.width - pad * 2} height={board.height - pad * 2} fill="none" stroke={mst.accentColor} strokeWidth={1.5} strokeDasharray="8 6" opacity={0.35} />
+                          )}
+                          {mst.showColumns > 1 &&
+                            Array.from({ length: mst.showColumns }).map((_, i) => (
+                              <rect
+                                key={i}
+                                x={pad + i * (colW + colGap)}
+                                y={pad}
+                                width={colW}
+                                height={board.height - pad * 2}
+                                fill={mst.accentColor}
+                                opacity={0.04}
+                              />
+                            ))}
+                          {mst.showHeader && (
+                            <text x={pad} y={pad - 12} fill={mst.accentColor} fontSize={Math.max(12, Math.round(board.height * 0.015))} fontFamily="Manrope, sans-serif" opacity={0.7}>
+                              {mst.headerText}
+                            </text>
+                          )}
+                          {mst.showFooter && (
+                            <text x={pad} y={board.height - pad + Math.max(16, Math.round(board.height * 0.02))} fill={mst.accentColor} fontSize={Math.max(11, Math.round(board.height * 0.014))} fontFamily="Manrope, sans-serif" opacity={0.6}>
+                              {mst.footerText} {bIdx + 1}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })()}
+
+                    {/* Optional Print Bleed (3mm ≈ 36px) & Safe Margin Guides */}
+                    {viewport.showBleed && (
+                      <g data-sym-overlay="true" pointerEvents="none">
+                        <rect
+                          x={-36}
+                          y={-36}
+                          width={board.width + 72}
+                          height={board.height + 72}
+                          fill="none"
+                          stroke="#58EEFF"
+                          strokeWidth={2 / Math.max(0.25, viewport.zoom)}
+                          strokeDasharray="12 8"
+                        />
+                        <rect
+                          x={Math.round(board.width * 0.05)}
+                          y={Math.round(board.height * 0.05)}
+                          width={Math.round(board.width * 0.9)}
+                          height={Math.round(board.height * 0.9)}
+                          fill="none"
+                          stroke="#38bdf8"
+                          strokeWidth={1.5 / Math.max(0.25, viewport.zoom)}
+                          strokeDasharray="8 6"
+                          opacity={0.7}
+                        />
+                      </g>
+                    )}
+
+                    {/* Render Active Board Layers */}
+                    {board.layers.map((n) => renderSvgNode(n, false, prefix))}
 
           {/* Symmetry Mirror Drawing Guide Axes */}
           {symmetryGuide !== 'none' && (
@@ -1730,8 +1775,80 @@ export const ArtboardCanvas: React.FC = () => {
               )}
             </g>
           )}
-        </svg>
-        </motion.div>
+                  </svg>
+                </motion.div>
+              ) : (
+                /* Inactive Artboard Live Preview — tap anywhere to activate it! */
+                <div
+                  onPointerDown={(e) => {
+                    if (spaceDown || activeTool === 'hand') return;
+                    e.stopPropagation();
+                    switchArtboardPage(board.id);
+                  }}
+                  className="cursor-pointer rounded-[2px] border border-black/15 hover:border-[#58EEFF]/80 transition"
+                >
+                  <svg
+                    width={board.width}
+                    height={board.height}
+                    viewBox={`0 0 ${board.width} ${board.height}`}
+                    className="block rounded-[1px]"
+                    style={{
+                      backgroundColor: board.background,
+                      filter: board.colorSpace === 'CMYK' ? 'saturate(0.88) contrast(0.98)' : undefined,
+                    }}
+                  >
+                    {board.layers.map((n) => renderSvgNode(n, true, prefix))}
+                  </svg>
+                </div>
+              )}
+
+              {/* Floating Mint + Button BELOW Each Artboard (matches user sketch!) */}
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  addArtboardPage({
+                    name: `Artboard ${boards.length + 1}`,
+                    width: board.width,
+                    height: board.height,
+                    background: board.background,
+                    colorSpace: board.colorSpace,
+                    insertAfterId: board.id,
+                  });
+                }}
+                title="Add new Artboard below / after this page"
+                className="absolute -bottom-16 left-1/2 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
+                style={{ transform: `translateX(-50%) scale(${plusBtnScale})` }}
+              >
+                +
+              </button>
+
+              {/* Floating Mint + Button on RIGHT Edge of Last Artboard (matches user sketch!) */}
+              {isLastBoard && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addArtboardPage({
+                      name: `Artboard ${boards.length + 1}`,
+                      width: board.width,
+                      height: board.height,
+                      background: board.background,
+                      colorSpace: board.colorSpace,
+                    });
+                  }}
+                  title="Add new Artboard to the right"
+                  className="absolute top-1/2 -right-16 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
+                  style={{ transform: `translateY(-50%) scale(${plusBtnScale})` }}
+                >
+                  +
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* Pen Tool Completion Floating Pill */}
@@ -1869,7 +1986,7 @@ export const ArtboardCanvas: React.FC = () => {
             +
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); setViewport({ zoom: 0.56, panX: -32, panY: 18 }); }}
+            onClick={(e) => { e.stopPropagation(); fitAllBoards(); }}
             className="text-[#58EEFF] hover:opacity-80 px-1 transition"
           >
             Fit

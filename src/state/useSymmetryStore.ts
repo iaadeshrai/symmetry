@@ -478,6 +478,7 @@ interface SymmetryState {
   newDocOpen: boolean;
   exportModalOpen: boolean;
   pendingImport: ImportJob | null;
+  confirmDelete: { kind: 'layer' | 'artboard'; id: string; name: string } | null;
   exportSlices: ExportSlice[];
   toast: string | null;
 
@@ -504,10 +505,16 @@ interface SymmetryState {
   resetGlass: () => void;
   resizeArtboard: (width: number, height: number) => void;
   setDocColorSpace: (cs: 'RGB' | 'CMYK') => void;
-  addArtboardPage: (opts: { name: string; width: number; height: number; background: string; colorSpace: 'RGB' | 'CMYK' }) => void;
+  addArtboardPage: (opts: { name: string; width: number; height: number; background: string; colorSpace: 'RGB' | 'CMYK'; insertAfterId?: string }) => void;
+  updateArtboardPageMeta: (pageId: string, patch: Partial<Pick<ArtboardPage, 'name' | 'width' | 'height' | 'background' | 'colorSpace'>>) => void;
+  selectLayerOnArtboard: (artboardId: string, layerId: string | null) => void;
   duplicateActiveArtboardPage: () => void;
   switchArtboardPage: (pageId: string) => void;
   deleteArtboardPage: (pageId: string) => void;
+  requestDeleteLayer: (id: string) => void;
+  requestDeleteArtboard: (pageId: string) => void;
+  cancelConfirmDelete: () => void;
+  confirmDeleteAction: () => void;
   addMasterPage: (name?: string) => void;
   updateMasterPage: (id: string, patch: Partial<MasterPage>) => void;
   deleteMasterPage: (id: string) => void;
@@ -710,6 +717,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     newDocOpen: false,
     exportModalOpen: false,
     pendingImport: null,
+    confirmDelete: null,
     exportSlices: [],
     toast: null,
 
@@ -760,7 +768,16 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       if (!docId) return;
       const w = Math.max(200, Math.min(4096, Math.round(width)));
       const h = Math.max(200, Math.min(4096, Math.round(height)));
-      pushDocUpdate(docId, (d) => ({ ...d, width: w, height: h }), `Resize Artboard ${w}×${h}`);
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        return {
+          ...d,
+          width: w,
+          height: h,
+          artboards: ensured.artboards.map((a) => (a.id === ensured.activeArtboardId ? { ...a, width: w, height: h } : a)),
+          activeArtboardId: ensured.activeArtboardId,
+        };
+      }, `Resize Artboard ${w}×${h}`);
       get().showToast(`Artboard resized to ${w}×${h}px`);
     },
 
@@ -779,7 +796,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       get().showToast(`Color Space switched to ${colorSpace}${colorSpace === 'CMYK' ? ' (Print Soft-Proof)' : ''}`);
     },
 
-    addArtboardPage: ({ name, width, height, background, colorSpace }) => {
+    addArtboardPage: ({ name, width, height, background, colorSpace, insertAfterId }) => {
       const docId = get().activeDocId;
       if (!docId) return;
       const w = Math.max(200, Math.min(4096, Math.round(width)));
@@ -804,6 +821,14 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
             background,
             layers: [],
           };
+          const nextBoards = [...saved];
+          if (insertAfterId) {
+            const afterIdx = nextBoards.findIndex((a) => a.id === insertAfterId);
+            if (afterIdx >= 0) nextBoards.splice(afterIdx + 1, 0, nextPage);
+            else nextBoards.push(nextPage);
+          } else {
+            nextBoards.push(nextPage);
+          }
           return {
             ...d,
             width: w,
@@ -811,7 +836,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
             background,
             colorSpace,
             layers: [],
-            artboards: [...saved, nextPage],
+            artboards: nextBoards,
             activeArtboardId: newPageId,
           };
         },
@@ -819,6 +844,88 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         null
       );
       get().showToast(`Added ${name} (${w}×${h} · ${colorSpace})`);
+    },
+
+    updateArtboardPageMeta: (pageId, patch) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        const w = patch.width !== undefined ? Math.max(200, Math.min(4096, Math.round(patch.width))) : undefined;
+        const h = patch.height !== undefined ? Math.max(200, Math.min(4096, Math.round(patch.height))) : undefined;
+        const isActive = ensured.activeArtboardId === pageId;
+        const nextBoards = ensured.artboards.map((a) => {
+          if (a.id !== pageId) return a;
+          return {
+            ...a,
+            ...(patch.name !== undefined ? { name: patch.name } : {}),
+            ...(w !== undefined ? { width: w } : {}),
+            ...(h !== undefined ? { height: h } : {}),
+            ...(patch.background !== undefined ? { background: patch.background } : {}),
+            ...(patch.colorSpace !== undefined ? { colorSpace: patch.colorSpace } : {}),
+          };
+        });
+        return {
+          ...d,
+          ...(isActive && w !== undefined ? { width: w } : {}),
+          ...(isActive && h !== undefined ? { height: h } : {}),
+          ...(isActive && patch.background !== undefined ? { background: patch.background } : {}),
+          ...(isActive && patch.colorSpace !== undefined ? { colorSpace: patch.colorSpace } : {}),
+          artboards: nextBoards,
+          activeArtboardId: ensured.activeArtboardId,
+        };
+      });
+    },
+
+    selectLayerOnArtboard: (artboardId, layerId) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      const curDoc = get().docs.find((d) => d.id === docId);
+      if (!curDoc) return;
+      const ensured = ensureDocArtboards(curDoc);
+      if (ensured.activeArtboardId !== artboardId) {
+        get().switchArtboardPage(artboardId);
+      }
+      if (layerId) {
+        get().setSelectedLayer(layerId);
+      } else {
+        set({ selectedLayerId: null });
+      }
+    },
+
+    requestDeleteLayer: (id) => {
+      const doc = get().docs.find((d) => d.id === get().activeDocId);
+      if (!doc) return;
+      const layer = findLayerById(doc.layers, id);
+      if (!layer) return;
+      set({ confirmDelete: { kind: 'layer', id, name: layer.name } });
+    },
+
+    requestDeleteArtboard: (pageId) => {
+      const doc = get().docs.find((d) => d.id === get().activeDocId);
+      if (!doc) return;
+      const ensured = ensureDocArtboards(doc);
+      if (ensured.artboards.length <= 1) {
+        get().showToast('At least 1 artboard is required');
+        return;
+      }
+      const target = ensured.artboards.find((a) => a.id === pageId);
+      if (!target) return;
+      set({ confirmDelete: { kind: 'artboard', id: pageId, name: target.name } });
+    },
+
+    cancelConfirmDelete: () => set({ confirmDelete: null }),
+
+    confirmDeleteAction: () => {
+      const pending = get().confirmDelete;
+      set({ confirmDelete: null });
+      if (!pending) return;
+      if (pending.kind === 'layer') {
+        get().deleteLayer(pending.id);
+        get().showToast(`Deleted layer "${pending.name}"`);
+      } else {
+        get().deleteArtboardPage(pending.id);
+      }
     },
 
     switchArtboardPage: (pageId) => {
@@ -1991,6 +2098,13 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       set({ docs });
       get().openDocument(id);
       if (incomingBoards && incomingBoards.length > 1) {
+        // Compute a comfortable fit zoom so all imported artboards appear side-by-side!
+        const totalW = incomingBoards.reduce((sum, b) => sum + b.width, 0) + Math.max(0, incomingBoards.length - 1) * 88;
+        const maxH = Math.max(...incomingBoards.map((b) => b.height));
+        const vw = typeof window !== 'undefined' ? Math.max(360, window.innerWidth - 180) : 1024;
+        const vh = typeof window !== 'undefined' ? Math.max(360, window.innerHeight - 190) : 640;
+        const fitZ = Math.max(0.05, Math.min(0.65, Math.min(vw / Math.max(1, totalW), vh / Math.max(1, maxH))));
+        set({ viewport: { ...get().viewport, zoom: fitZ, panX: 0, panY: 0 } });
         get().showToast(`Opened "${imported.title}" with ${incomingBoards.length} artboards!`);
       }
     },
@@ -2260,7 +2374,15 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     setArtboardBackground: (bg) => {
       const docId = get().activeDocId;
       if (!docId) return;
-      pushDocUpdate(docId, (d) => ({ ...d, background: bg }), 'Artboard Fill');
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        return {
+          ...d,
+          background: bg,
+          artboards: ensured.artboards.map((a) => (a.id === ensured.activeArtboardId ? { ...a, background: bg } : a)),
+          activeArtboardId: ensured.activeArtboardId,
+        };
+      }, 'Artboard Fill');
     },
 
     renameDocument: (title) => {

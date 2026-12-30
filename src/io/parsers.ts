@@ -292,13 +292,17 @@ export async function parsePsdToDoc(
         x: n.x - shiftX,
         y: n.y - shiftY,
       }));
+      const bgCol = ab.artboard?.color as { r?: number; g?: number; b?: number } | undefined;
+      const bgHex = bgCol && typeof bgCol.r === 'number'
+        ? `#${[bgCol.r, bgCol.g ?? 255, bgCol.b ?? 255].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('')}`
+        : '#ffffff';
       return {
         id: uid('psd_ab'),
         name: ab.name || `Artboard ${idx + 1}`,
         width: aw,
         height: ah,
         colorSpace: psd.colorMode === 4 ? 'CMYK' : 'RGB',
-        background: '#ffffff',
+        background: bgHex,
         layers: kids,
       };
     });
@@ -370,7 +374,7 @@ export async function parsePdfOrAiToDoc(
       id: uid('pdf_bg'),
       name: `${docTitle} · P${pNum}${pdfMode === 'passthrough' ? ' (Passthrough)' : ''}`,
       type: 'pixel',
-      visible: true, locked: false, opacity: pdfMode === 'interpret' ? 0.92 : 1, noise: 0, blendMode: 'normal', tagColor: '#a78bfa',
+      visible: true, locked: false, opacity: pdfMode === 'interpret' ? 0.96 : 1, noise: 0, blendMode: 'normal', tagColor: '#a78bfa',
       x: 0, y: 0, width, height, rotation: 0, fill: 'none', stroke: { ...DEFAULT_STROKE, color: 'none', width: 0 }, fx: { ...DEFAULT_FX },
       imageData: canvas.toDataURL('image/png'),
     }];

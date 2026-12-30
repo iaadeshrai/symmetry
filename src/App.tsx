@@ -6,6 +6,7 @@ import { Overlays } from './components/editor/Overlays';
 import { ImportPreflightModal } from './components/editor/ImportPreflightModal';
 import { ExportModal } from './components/editor/ExportModal';
 import { ProfileModal } from './components/editor/ProfileModal';
+import { ConfirmDeleteModal } from './components/editor/ConfirmDeleteModal';
 import { UnityInterstitialPopup } from './ads/UnityInterstitialPopup';
 
 export const App: React.FC = () => {
@@ -17,6 +18,7 @@ export const App: React.FC = () => {
       <ImportPreflightModal />
       <ExportModal />
       <ProfileModal />
+      <ConfirmDeleteModal />
       <UnityInterstitialPopup />
       <Overlays />
     </div>

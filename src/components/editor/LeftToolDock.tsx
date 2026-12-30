@@ -109,7 +109,7 @@ export const LeftToolDock: React.FC = () => {
     setTool,
     selectedLayerId,
     setSelectedLayer,
-    deleteLayer,
+    requestDeleteLayer,
     openPanel,
     applyBooleanOp,
     knifeSplitSelectedLayer,
@@ -272,7 +272,7 @@ export const LeftToolDock: React.FC = () => {
             <XCircle className="w-4 h-4" />
           </button>
           <button
-            onClick={() => selectedLayerId && deleteLayer(selectedLayerId)}
+            onClick={() => selectedLayerId && requestDeleteLayer(selectedLayerId)}
             title="Delete Selected Layer"
             disabled={!selectedLayerId}
             className="w-8 h-8 rounded-full flex items-center justify-center text-[#9aa5b5] hover:text-rose-400 hover:bg-rose-500/15 disabled:opacity-30 transition"

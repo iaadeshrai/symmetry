@@ -2,6 +2,17 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.4.0] — 2026-12-30
+### Added
+- **Affinity Studio-Style Artboard Layer Containers (`LayersPanel.tsx`):** Every artboard now appears as its own top-level collapsible Artboard Layer container showing name, `W×H`, `RGB/CMYK`, live background color swatch, layer count, customize (`Sliders`), delete, and nested child layers inside (click any layer on any artboard to jump & select!).
+- **All Pages Side-by-Side Infinite Canvas (`ArtboardCanvas.tsx`):** Renders ALL artboards in the document side-by-side with unique SVG ID scoping (zero gradient/mask/clip collisions), clickable title headers (tap to select & customize Size / Color / Name), smart **`Fit`** zoom across all pages, and floating mint **`+` quick-add buttons** **below each artboard** and on the **right edge of the last artboard**.
+- **Artboard Inline Customizer (`LayersPanel.tsx` & `AppearancePanel.tsx`):** Selecting an artboard (without selecting a layer) reveals quick Name, BG Color swatches + custom color wheel, RGB/CMYK toggle, and full Size/Units controls.
+- **Double-Check Delete Confirmation Pop-Up (`ConfirmDeleteModal.tsx`):** Every Layer and Artboard delete action (Layers panel, Create panel, Appearance panel, Left Tool Dock trash, and `Delete`/`Backspace` key) now opens a Liquid Glass confirmation modal before deleting.
+- **Authentic Multi-Artboard Import View (`parsers.ts` & `useSymmetryStore.ts`):** Imported multi-page/multi-artboard files (PDF, PDF-compatible AI, multi-artboard PSD with authentic `backgroundColor`, IDML spreads, XLSX sheets) auto-fit side-by-side on the infinite canvas upon opening.
+- **Android APK bumped to `versionCode 17` / `versionName "4.4.0"`.**
+
+---
+
 ## [v4.3.0] — 2026-12-30
 ### Changed
 - **Ultra-Wide Canvas Zoom (`2%` Far → `10,000%` Close!):** Expanded pinch-to-zoom, mouse wheel zoom, and Zoom tool limits from `20%–400%` to **`2%–10,000%`** (`0.02`–`100`), plus added **`−` / `+` buttons** and comma-formatted readout directly on the bottom-right Zoom pill.

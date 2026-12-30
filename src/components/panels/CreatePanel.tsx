@@ -12,7 +12,7 @@ export const CreatePanel: React.FC = () => {
     setDocColorSpace,
     duplicateActiveArtboardPage,
     switchArtboardPage,
-    deleteArtboardPage,
+    requestDeleteArtboard,
     assignMasterPageToActive,
     openPanel,
     setNewDocOpen,
@@ -225,7 +225,7 @@ export const CreatePanel: React.FC = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteArtboardPage(b.id);
+                        requestDeleteArtboard(b.id);
                       }}
                       className="w-5 h-5 rounded-full hover:bg-black/20 flex items-center justify-center"
                       title="Delete screen"
