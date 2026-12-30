@@ -99,21 +99,155 @@ export async function runImportJob(
     return custom(job.file, job, onProgress, signal);
   }
 
-  // 2. Native .af / .aftemplate / .json project packages
+  // 2. Native .af / .aftemplate / .json project packages (Symmetry JSON OR binary Serif/Canva .af!)
   if (job.format === 'af' || job.format === 'aftemplate') {
-    const text = await readAsText(job.file);
-    onProgress(55);
+    const buf = await job.file.arrayBuffer();
     if (signal.aborted) throw new Error('Import cancelled');
-    const parsed = JSON.parse(text);
-    const doc = parsed.document && parsed.schema ? (parsed.document as Partial<ArtboardDoc>) : (parsed as Partial<ArtboardDoc>);
-    if (!doc.width || !doc.height || !Array.isArray(doc.layers)) {
-      throw new Error('Invalid Symmetry / AF JSON package structure');
+    const bytes = new Uint8Array(buf);
+    onProgress(35);
+
+    // Detect whether file is UTF-8 JSON (skipping optional BOM & whitespace)
+    let start = 0;
+    if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) start = 3;
+    while (start < Math.min(bytes.length, 64) && (bytes[start] === 0x20 || bytes[start] === 0x09 || bytes[start] === 0x0a || bytes[start] === 0x0d)) {
+      start++;
     }
+    const looksLikeJson = bytes[start] === 0x7b /* { */ || bytes[start] === 0x5b /* [ */;
+
+    if (looksLikeJson) {
+      const text = new TextDecoder('utf-8').decode(bytes.subarray(start));
+      onProgress(65);
+      const parsed = JSON.parse(text);
+      const doc = parsed.document && parsed.schema ? (parsed.document as Partial<ArtboardDoc>) : (parsed as Partial<ArtboardDoc>);
+      if (!doc.width || !doc.height || !Array.isArray(doc.layers)) {
+        throw new Error('Invalid Symmetry / AF JSON package structure');
+      }
+      onProgress(100);
+      return {
+        doc: { ...doc, title: job.format === 'aftemplate' ? `${doc.title || 'Template'} Copy` : doc.title },
+        layers: doc.layers as LayerNode[],
+        note: `Opened ${doc.layers.length} editable layers from ${job.format.toUpperCase()}.`,
+      };
+    }
+
+    // Binary Serif / Canva Affinity .af container: extract the largest embedded PNG/JPEG preview!
+    onProgress(55);
+    const extractLargestEmbeddedImage = (): { blob: Blob; mime: string } | null => {
+      let bestStart = -1;
+      let bestEnd = -1;
+      let bestMime = '';
+      const updateBest = (s: number, e: number, mime: string) => {
+        if (e - s > 2048 && (bestStart === -1 || e - s > bestEnd - bestStart)) {
+          bestStart = s;
+          bestEnd = e;
+          bestMime = mime;
+        }
+      };
+
+      // Scan for embedded PNG streams (89 50 4E 47 0D 0A 1A 0A ... IEND AE 42 60 82)
+      for (let i = 0; i < bytes.length - 16; i++) {
+        if (
+          bytes[i] === 0x89 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x4e && bytes[i + 3] === 0x47 &&
+          bytes[i + 4] === 0x0d && bytes[i + 5] === 0x0a && bytes[i + 6] === 0x1a && bytes[i + 7] === 0x0a
+        ) {
+          for (let j = i + 24; j < bytes.length - 8; j++) {
+            if (
+              bytes[j] === 0x49 && bytes[j + 1] === 0x45 && bytes[j + 2] === 0x4e && bytes[j + 3] === 0x44 &&
+              bytes[j + 4] === 0xae && bytes[j + 5] === 0x42 && bytes[j + 6] === 0x60 && bytes[j + 7] === 0x82
+            ) {
+              updateBest(i, j + 8, 'image/png');
+              i = j + 8;
+              break;
+            }
+          }
+        }
+      }
+
+      // If no PNG preview found, scan for embedded JPEG streams (FF D8 FF ... FF D9)
+      if (bestStart === -1) {
+        for (let i = 0; i < bytes.length - 1024; i++) {
+          if (bytes[i] === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff) {
+            for (let j = Math.min(bytes.length - 2, i + 4_500_000); j > i + 2048; j--) {
+              if (bytes[j] === 0xff && bytes[j + 1] === 0xd9) {
+                updateBest(i, j + 2, 'image/jpeg');
+                break;
+              }
+            }
+            if (bestStart !== -1) break;
+          }
+        }
+      }
+
+      if (bestStart === -1) return null;
+      return { blob: new Blob([bytes.subarray(bestStart, bestEnd)], { type: bestMime }), mime: bestMime };
+    };
+
+    const embedded = extractLargestEmbeddedImage();
+    onProgress(82);
+
+    let dataUrl = '';
+    let imgW = 1920;
+    let imgH = 1080;
+    if (embedded) {
+      dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(embedded.blob);
+      });
+      const dims = await loadImageDims(dataUrl);
+      if (dims) {
+        imgW = Math.max(400, Math.min(4096, dims.width));
+        imgH = Math.max(400, Math.min(4096, dims.height));
+      }
+    }
+
+    const baseName = job.fileName.replace(/\.[^.]+$/, '');
+    if (!dataUrl) {
+      dataUrl = buildReferenceCardSvg(
+        baseName,
+        'BINARY AFFINITY .AF',
+        '#0055FF'
+      );
+      imgW = 1280;
+      imgH = 840;
+    }
+
+    const layer: LayerNode = {
+      id: uid('afimg'),
+      name: embedded ? `${baseName} (Affinity Preview)` : `${baseName} (Binary .af Reference)`,
+      type: 'pixel',
+      visible: true,
+      locked: false,
+      opacity: 1,
+      noise: 0,
+      blendMode: 'normal',
+      tagColor: '#58EEFF',
+      x: 0,
+      y: 0,
+      width: imgW,
+      height: imgH,
+      rotation: 0,
+      fill: 'none',
+      stroke: { ...DEFAULT_STROKE, width: 0, color: 'none' },
+      fx: { ...DEFAULT_FX },
+      imageData: dataUrl,
+    };
+
     onProgress(100);
     return {
-      doc: { ...doc, title: job.format === 'aftemplate' ? `${doc.title || 'Template'} Copy` : doc.title },
-      layers: doc.layers as LayerNode[],
-      note: `Opened ${doc.layers.length} editable layers from ${job.format.toUpperCase()}.`,
+      doc: {
+        title: baseName,
+        width: imgW,
+        height: imgH,
+        colorSpace: 'RGB',
+        background: '#ffffff',
+        layers: [layer],
+      },
+      layers: [layer],
+      note: embedded
+        ? `Opened binary Affinity .af preview (${imgW}×${imgH}px). Export as SVG/PDF/PSD from Affinity for editable text & vector layers.`
+        : 'Proprietary binary Affinity .af file opened as reference card — export SVG/PDF/PSD from Affinity for editable layers.',
     };
   }
 

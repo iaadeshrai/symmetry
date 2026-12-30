@@ -2,6 +2,15 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.2.0] — 2026-12-30
+### Fixed
+- **Binary Affinity `.af` File Crash (`src/io/adapters.ts` & `src/io/capabilities.ts`):** Fixed `Unexpected token ... is not valid JSON` when opening real binary Serif/Canva `.af` files (e.g. `Price post 12000rs.af · 12.31 MB`). Detects binary containers cleanly, extracts the **largest embedded PNG/JPEG preview** offline directly onto the canvas (or falls back to an informative reference card), and displays a preflight notice suggesting SVG/PDF/PSD export for full editable layers.
+- **High-Contrast Mint Labels & Import Preflight UI (`index.css`, `ImportPreflightModal.tsx`):** Auto-darkens accent text labels on light Day Glass (`color-mix(in srgb, var(--sym-primary) 38%, #06141a)`) so `SHAPE GRADIENT FILL`, `TRANSPARENCY GRADIENT`, `CARD AUTH`, and `NATIVE` badges are crisp and readable; improved error pill contrast.
+- **Mobile Banner Overlap & Version Label (`UnityAdsBanner.tsx`, `ProfileModal.tsx`):** Lifted Unity banner above bottom-left Settings/Help pill on compact phones (`max-sm:bottom-[68px]`) and updated subtitle to `v4.2.0`.
+- **Android APK bumped to `versionCode 15` / `versionName "4.2.0"`.**
+
+---
+
 ## [v4.1.0] — 2026-12-28
 ### Added
 - **Multi-Stop Linear & Radial Gradient Studio (`AppearancePanel.tsx`, `ArtboardCanvas.tsx`, `svgHelpers.ts`):** Toggle Gradient on any shape (`rect`, `ellipse`, `star`), switch between **Linear** and **Radial**, rotate **`Angle ±` (`-180°..+180°`)** with quick angle chips, add up to **8 custom color stops** (color picker + position `%` + delete), and apply 6 one-tap gradient presets — fully synced with SVG export.

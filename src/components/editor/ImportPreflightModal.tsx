@@ -97,7 +97,7 @@ export const ImportPreflightModal: React.FC = () => {
         {cap && (
           <div className="sym-subcard rounded-2xl p-2.5 flex items-center justify-between text-[11px]">
             <span className="font-medium">{cap.label}</span>
-            <span className="px-2 py-0.5 rounded-full text-[9.5px] uppercase font-mono bg-[#58EEFF]/20 text-[#58EEFF]">
+            <span className="px-2 py-0.5 rounded-full text-[9.5px] uppercase font-mono font-semibold bg-[#58EEFF] text-[#06141a]">
               {cap.importSupport}
             </span>
           </div>
@@ -200,7 +200,9 @@ export const ImportPreflightModal: React.FC = () => {
         )}
 
         {pendingImport.error && (
-          <div className="text-[11px] text-rose-400 px-1">{pendingImport.error}</div>
+          <div className="rounded-2xl p-2.5 bg-rose-500/20 text-rose-700 text-[11px] font-medium">
+            {pendingImport.error}
+          </div>
         )}
 
         {/* Actions */}

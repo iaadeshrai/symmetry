@@ -207,6 +207,20 @@ export async function validateImportFile(
   const header = await inspectFileHeaderText(file, 4096);
   let pdfCompatible: boolean | undefined;
 
+  if (format === 'af' || format === 'aftemplate') {
+    const trimmed = header.replace(/^\uFEFF/, '').trimStart();
+    if (trimmed.length > 0 && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+      warnings.push({
+        id: 'af-binary-detected',
+        severity: 'warning',
+        code: 'AF_BINARY_CONTAINER',
+        title: 'Binary Serif/Canva Affinity .af File',
+        message: 'Symmetry will extract the embedded full-resolution composite preview image offline. For fully editable vector & text layers, export this file as SVG, PDF, or PSD from Affinity.',
+        format,
+      });
+    }
+  }
+
   if (format === 'ai') {
     pdfCompatible = header.includes('%PDF-');
     if (!pdfCompatible) {

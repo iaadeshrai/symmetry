@@ -33,7 +33,7 @@ export const UnityAdsBanner: React.FC = () => {
   const isLive = Boolean(cfg.gameIdAndroid.trim()) && !cfg.testMode;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-136px)] max-w-[468px] safe-bottom">
+    <div className="fixed bottom-4 max-sm:bottom-[68px] left-1/2 -translate-x-1/2 z-20 w-[calc(100vw-32px)] sm:w-[calc(100vw-136px)] max-w-[468px] safe-bottom">
       <div className="sym-dock rounded-2xl px-3 h-[54px] flex items-center justify-between gap-2.5 overflow-hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-[#58EEFF]/15 text-[#58EEFF] flex items-center justify-center shrink-0">

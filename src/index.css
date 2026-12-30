@@ -263,6 +263,9 @@ button.bg-\[\#58EEFF\],
 .text-\[\#58EEFF\] {
   color: var(--sym-primary) !important;
 }
+:root[data-theme="light"] .text-\[\#58EEFF\] {
+  color: color-mix(in srgb, var(--sym-primary) 38%, #06141a) !important;
+}
 .border-\[\#58EEFF\] {
   border-color: var(--sym-primary) !important;
 }
