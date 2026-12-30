@@ -2,6 +2,13 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.3.0] — 2026-12-30
+### Changed
+- **Ultra-Wide Canvas Zoom (`2%` Far → `10,000%` Close!):** Expanded pinch-to-zoom, mouse wheel zoom, and Zoom tool limits from `20%–400%` to **`2%–10,000%`** (`0.02`–`100`), plus added **`−` / `+` buttons** and comma-formatted readout directly on the bottom-right Zoom pill.
+- **Android APK bumped to `versionCode 16` / `versionName "4.3.0"`.**
+
+---
+
 ## [v4.2.0] — 2026-12-30
 ### Fixed
 - **Binary Affinity `.af` File Crash (`src/io/adapters.ts` & `src/io/capabilities.ts`):** Fixed `Unexpected token ... is not valid JSON` when opening real binary Serif/Canva `.af` files (e.g. `Price post 12000rs.af · 12.31 MB`). Detects binary containers cleanly, extracts the **largest embedded PNG/JPEG preview** offline directly onto the canvas (or falls back to an informative reference card), and displays a preflight notice suggesting SVG/PDF/PSD export for full editable layers.

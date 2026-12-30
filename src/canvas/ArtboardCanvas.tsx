@@ -329,7 +329,7 @@ export const ArtboardCanvas: React.FC = () => {
         const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
         const midX = (a.clientX + b.clientX) / 2;
         const midY = (a.clientY + b.clientY) / 2;
-        const nextZoom = Math.max(0.2, Math.min(4, g.pinchStartZoom * (dist / g.pinchStartDist)));
+        const nextZoom = Math.max(0.02, Math.min(100, g.pinchStartZoom * (dist / g.pinchStartDist)));
         if (Math.abs(dist - g.pinchStartDist) > 10 || Math.hypot(midX - g.pinchStartMid.x, midY - g.pinchStartMid.y) > 10) {
           g.moved = true;
           useSymmetryStore.getState().setViewport({
@@ -464,8 +464,8 @@ export const ArtboardCanvas: React.FC = () => {
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
-      const factor = e.deltaY < 0 ? 1.09 : 0.91;
-      const nextZoom = Math.max(0.2, Math.min(4, viewport.zoom * factor));
+      const factor = e.deltaY < 0 ? 1.18 : 0.85;
+      const nextZoom = Math.max(0.02, Math.min(100, viewport.zoom * factor));
       setViewport({ zoom: nextZoom });
     }
   };
@@ -506,7 +506,7 @@ export const ArtboardCanvas: React.FC = () => {
 
     if (activeTool === 'zoom') {
       const factor = e.altKey ? 0.8 : 1.25;
-      setViewport({ zoom: Math.max(0.2, Math.min(4, viewport.zoom * factor)) });
+      setViewport({ zoom: Math.max(0.02, Math.min(100, viewport.zoom * factor)) });
       return;
     }
 
@@ -1850,13 +1850,27 @@ export const ArtboardCanvas: React.FC = () => {
         </div>
       )}
 
-      {/* Zoom Readout Badge (hidden in Full Screen Zen mode) */}
+      {/* Zoom Readout Badge (2% to 10,000%, hidden in Full Screen Zen mode) */}
       {!fullscreenUi && (
-        <div className="fixed bottom-4 right-[74px] z-20 sym-dock h-7 px-2.5 rounded-full flex items-center gap-1.5 text-[10.5px] font-mono text-[#9aa5b5]">
-          <span>{Math.round(viewport.zoom * 100)}%</span>
+        <div className="fixed bottom-4 right-[74px] z-20 sym-dock h-7 px-1.5 rounded-full flex items-center gap-1 text-[10.5px] font-mono text-[#9aa5b5]">
+          <button
+            onClick={(e) => { e.stopPropagation(); setViewport({ zoom: Math.max(0.02, viewport.zoom / 1.5) }); }}
+            title="Zoom Out (down to 2%)"
+            className="w-5 h-5 rounded-full hover:bg-black/15 flex items-center justify-center transition"
+          >
+            −
+          </button>
+          <span className="min-w-[44px] text-center">{Math.round(viewport.zoom * 100).toLocaleString()}%</span>
+          <button
+            onClick={(e) => { e.stopPropagation(); setViewport({ zoom: Math.min(100, viewport.zoom * 1.5) }); }}
+            title="Zoom In (up to 10,000%)"
+            className="w-5 h-5 rounded-full hover:bg-black/15 flex items-center justify-center transition"
+          >
+            +
+          </button>
           <button
             onClick={(e) => { e.stopPropagation(); setViewport({ zoom: 0.56, panX: -32, panY: 18 }); }}
-            className="text-[#58EEFF] hover:text-white transition"
+            className="text-[#58EEFF] hover:opacity-80 px-1 transition"
           >
             Fit
           </button>
