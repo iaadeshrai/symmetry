@@ -8,6 +8,7 @@ import { RightInspectorDock } from './RightInspectorDock';
 import { FloatingDrawer } from './FloatingDrawer';
 import { SelectionBar } from './SelectionBar';
 import { LayoutTextBar } from './LayoutTextBar';
+import { ReferencePanel } from './ReferencePanel';
 import { ColorDropOverlay } from './ColorDropOverlay';
 import { NewDocModal } from '../home/NewDocModal';
 import { Maximize2 } from '../icons';
@@ -28,6 +29,7 @@ export const EditorView: React.FC = () => {
           <TouchRing />
           <SelectionBar />
           <LayoutTextBar />
+          <ReferencePanel />
           <FloatingDrawer />
           <RightInspectorDock />
         </>

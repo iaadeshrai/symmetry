@@ -472,6 +472,7 @@ interface SymmetryState {
   userProfile: UserProfile;
   billing: BillingState;
   profileOpen: boolean;
+  refPanelOpen: boolean;
   docs: ArtboardDoc[];
   activeDocId: string | null;
 
@@ -523,6 +524,7 @@ interface SymmetryState {
   setTheme: (theme: ThemeMode) => void;
   setLanguage: (lang: LanguageMode) => void;
   setProfileOpen: (v: boolean) => void;
+  setRefPanelOpen: (v: boolean) => void;
   updateUserProfile: (patch: Partial<UserProfile>) => void;
   startOtpSignIn: (email: string, name?: string, method?: UserProfile['authMethod']) => string;
   verifyOtpCode: (code: string) => boolean;
@@ -704,6 +706,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     userProfile: loadProfile(),
     billing: loadBilling(),
     profileOpen: false,
+    refPanelOpen: false,
     docs: initialDocs,
     activeDocId: initialDocs[0]?.id ?? null,
 
@@ -1296,6 +1299,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     },
 
     setProfileOpen: (profileOpen) => set({ profileOpen }),
+    setRefPanelOpen: (refPanelOpen) => set({ refPanelOpen }),
 
     updateUserProfile: (patch) => {
       const next = { ...get().userProfile, ...patch };

@@ -2,6 +2,15 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.9.0] — 2026-12-31
+### Added
+- **Table-Grid Multi-Artboard Creator (`LayersPanel.tsx`):** New **`Grid`** button right next to **`+ Board`** lets you specify **`Rows (1–6)`**, **`Cols (1–6)`**, **`Gap (px)`**, and **`Transparent Background`** to add an exact 2D table grid of artboards in one click.
+- **True Transparent Artboards & Alpha Export (`NewDocModal.tsx`, `LayersPanel.tsx`, `ArtboardCanvas.tsx`, `svgHelpers.ts`, `exportUtils.ts`):** Create or switch any artboard to **`transparent`** (checkerboard canvas preview), and export **PNG / WebP / SVG** with true alpha transparency (no solid white fill).
+- **Minimal Floating Reference & Navigator Panel (`ReferencePanel.tsx`, `TopBar.tsx`, `EditorView.tsx`):** Hidden by default; toggle from **Wrench Menu → `Reference & Navigator`**. Draggable header, **bottom-right resize handle**, **Reference Image** tab (zoom `50–400%`, pan, **click-to-pick exact pixel color** into active color), and **Navigator** tab (live overview, zoom controls, fit to screen).
+- **Android APK version bumped to `versionCode 22` / `versionName "4.9.0"`.**
+
+---
+
 ## [v4.8.0] — 2026-12-31
 ### Added / Changed
 - **2-Finger Pinch-to-Group Layers (`LayersPanel.tsx` & `useSymmetryStore.ts`):** Pinch two fingers together over layer rows inside the Layers Panel to automatically group all spanning (or multi-selected) layers into a new collapsible Group folder (`groupLayers`).

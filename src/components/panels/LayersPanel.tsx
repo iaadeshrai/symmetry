@@ -25,6 +25,7 @@ import {
   SelectionPlus,
   Sliders,
   Pencil,
+  LayoutGrid,
 } from '../icons';
 import { BLEND_MODES, type BlendMode, type LayerNode } from '../../types/symmetry';
 import { findLayerById, useSymmetryStore } from '../../state/useSymmetryStore';
@@ -174,7 +175,7 @@ const LayerMiniThumb: React.FC<{ node: LayerNode; mini?: boolean }> = ({ node, m
   return getLayerGlyph(node.type);
 };
 
-const BOARD_SWATCHES = ['#ffffff', '#ECE9DA', '#eef4f9', '#0d1117', '#151b23', '#94FF9B'];
+const BOARD_SWATCHES = ['transparent', '#ffffff', '#ECE9DA', '#eef4f9', '#0d1117', '#94FF9B'];
 
 export const LayersPanel: React.FC = () => {
   const {
@@ -203,6 +204,11 @@ export const LayersPanel: React.FC = () => {
   } = useSymmetryStore();
 
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [gridOpen, setGridOpen] = useState(false);
+  const [gridRows, setGridRows] = useState(2);
+  const [gridCols, setGridCols] = useState(2);
+  const [gridGap, setGridGap] = useState(140);
+  const [gridTransparent, setGridTransparent] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropId, setDropId] = useState<string | null>(null);
   const [dragBoardId, setDragBoardId] = useState<string | null>(null);
@@ -328,6 +334,30 @@ export const LayersPanel: React.FC = () => {
       placement: 'right',
       anchorId: activeBoard.id,
     });
+  };
+
+  const handleCreateArtboardGrid = () => {
+    const baseW = activeBoard.width;
+    const baseH = activeBoard.height;
+    const bg = gridTransparent ? 'transparent' : activeBoard.background;
+    const stepX = baseW + gridGap;
+    const stepY = baseH + gridGap;
+    const existingMaxX = boards.reduce((m, b) => Math.max(m, (b.posX ?? 0) + b.width), 0);
+    const startX = boards.length > 0 ? existingMaxX + gridGap : 0;
+    for (let r = 0; r < gridRows; r++) {
+      for (let c = 0; c < gridCols; c++) {
+        addArtboardPage({
+          name: `Grid R${r + 1}C${c + 1}`,
+          width: baseW,
+          height: baseH,
+          background: bg,
+          colorSpace: activeBoard.colorSpace,
+          posX: startX + c * stepX,
+          posY: r * stepY,
+        });
+      }
+    }
+    setGridOpen(false);
   };
 
   const renderNode = (
@@ -490,10 +520,20 @@ export const LayersPanel: React.FC = () => {
           <button
             onClick={handleQuickAddArtboard}
             title="Add New Artboard Page"
-            className="h-8 px-2 rounded-full bg-white/[0.08] hover:bg-[#58EEFF] hover:!text-[#04161c] text-[10px] font-medium flex items-center gap-1 transition active:scale-95"
+            className="h-8 px-2 rounded-full bg-black/10 hover:bg-[var(--sym-primary)] hover:!text-[#1a1a1a] text-[10px] font-medium flex items-center gap-1 transition active:scale-95"
           >
             <SelectionPlus className="w-3.5 h-3.5" />
             <span>Board</span>
+          </button>
+          <button
+            onClick={() => { setGridOpen((v) => !v); setAddMenuOpen(false); }}
+            title="Create Table Grid of Artboards (Rows × Columns)"
+            className={`h-8 px-2 rounded-full text-[10px] font-medium flex items-center gap-1 transition active:scale-95 ${
+              gridOpen ? 'sym-brush-active' : 'bg-black/10 hover:bg-black/15'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Grid</span>
           </button>
           <button
             onClick={groupSelectedLayer}
@@ -648,11 +688,11 @@ export const LayersPanel: React.FC = () => {
                 <button
                   key={hex}
                   onClick={() => updateArtboardPageMeta(activeBoard.id, { background: hex })}
-                  className={`w-5 h-5 rounded-full border transition ${
-                    activeBoard.background.toLowerCase() === hex.toLowerCase() ? 'border-[#58EEFF] scale-110' : 'border-black/20'
+                  className={`w-5 h-5 rounded-full border transition ${hex === 'transparent' ? 'sym-checker' : ''} ${
+                    activeBoard.background.toLowerCase() === hex.toLowerCase() ? 'border-[var(--sym-primary)] scale-110' : 'border-black/20'
                   }`}
-                  style={{ backgroundColor: hex }}
-                  title={`Artboard BG ${hex}`}
+                  style={hex === 'transparent' ? undefined : { backgroundColor: hex }}
+                  title={hex === 'transparent' ? 'Transparent Background' : `Artboard BG ${hex}`}
                 />
               ))}
               <ColorWheelButton
@@ -674,6 +714,68 @@ export const LayersPanel: React.FC = () => {
               {activeBoard.colorSpace}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Table-Grid Multi-Artboard Creator Popover (Rows × Columns + Transparent) */}
+      {gridOpen && (
+        <div className="sym-subcard rounded-2xl p-2.5 space-y-2 text-[10.5px] animate-sym-pop">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold">Artboard Table Grid</span>
+            <span className="font-mono text-[9.5px] opacity-65">{gridRows}×{gridCols} = {gridRows * gridCols} boards</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            <label className="space-y-0.5">
+              <span className="text-[9px] opacity-60">Rows</span>
+              <input
+                type="number"
+                min={1}
+                max={6}
+                value={gridRows}
+                onChange={(e) => setGridRows(Math.max(1, Math.min(6, Number(e.target.value) || 1)))}
+                className="w-full h-7 px-2 rounded-full bg-black/10 font-mono text-center outline-none"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[9px] opacity-60">Cols</span>
+              <input
+                type="number"
+                min={1}
+                max={6}
+                value={gridCols}
+                onChange={(e) => setGridCols(Math.max(1, Math.min(6, Number(e.target.value) || 1)))}
+                className="w-full h-7 px-2 rounded-full bg-black/10 font-mono text-center outline-none"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[9px] opacity-60">Gap px</span>
+              <input
+                type="number"
+                min={0}
+                max={800}
+                value={gridGap}
+                onChange={(e) => setGridGap(Math.max(0, Math.min(800, Number(e.target.value) || 0)))}
+                className="w-full h-7 px-2 rounded-full bg-black/10 font-mono text-center outline-none"
+              />
+            </label>
+          </div>
+          <label className="flex items-center justify-between px-1 cursor-pointer">
+            <span className="text-[10px]">Transparent Background (PNG/SVG)</span>
+            <input
+              type="checkbox"
+              checked={gridTransparent}
+              onChange={(e) => setGridTransparent(e.target.checked)}
+              style={{ accentColor: 'var(--sym-primary)' }}
+              className="w-3.5 h-3.5"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={handleCreateArtboardGrid}
+            className="w-full h-7 rounded-full sym-brush-active text-[10.5px] font-semibold transition active:scale-95"
+          >
+            Add {gridRows}×{gridCols} Artboard Grid
+          </button>
         </div>
       )}
 

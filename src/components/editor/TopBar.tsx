@@ -101,6 +101,8 @@ export const TopBar: React.FC = () => {
     openPanel,
     setSettingsOpen,
     setProfileOpen,
+    setRefPanelOpen,
+    refPanelOpen,
     setNewDocOpen,
     toggleFullscreenUi,
     selectedLayerId,
@@ -380,6 +382,12 @@ export const TopBar: React.FC = () => {
 
             {/* Document Actions */}
             <div className="pt-0.5 space-y-0.5">
+              <button
+                onClick={() => { setRefPanelOpen(!refPanelOpen); setMenuOpen(false); }}
+                className="w-full h-7 px-2.5 rounded-full text-left hover:bg-black/5 flex items-center gap-2 font-medium"
+              >
+                <Maximize2 className="w-3.5 h-3.5" /> Reference & Navigator
+              </button>
               <button
                 onClick={() => { openPanel('brushes'); setMenuOpen(false); }}
                 className="w-full h-7 px-2.5 rounded-full text-left hover:bg-black/5 flex items-center gap-2 font-medium"

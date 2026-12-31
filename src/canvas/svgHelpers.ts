@@ -227,8 +227,7 @@ export function serializeDocToSvg(doc: ArtboardDoc): string {
   };
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${doc.width}" height="${doc.height}" viewBox="0 0 ${doc.width} ${doc.height}">
-  <defs>${defs.join('\n')}</defs>
-  <rect width="${doc.width}" height="${doc.height}" fill="${doc.background}" />
+  <defs>${defs.join('\n')}</defs>${doc.background && doc.background !== 'transparent' ? `\n  <rect width="${doc.width}" height="${doc.height}" fill="${doc.background}" />` : ''}
   ${doc.layers.map(renderNode).join('\n  ')}
 </svg>`;
 }

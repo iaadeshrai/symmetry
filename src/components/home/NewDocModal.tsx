@@ -3,7 +3,7 @@ import { X, Plus, Sparkles } from '../icons';
 import { ARTBOARD_PRESETS, DOC_UNITS, convertSizeToCanvasPx, type DocUnit } from '../../types/units';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 
-const BG_SWATCHES = ['#ffffff', '#eef4f9', '#ECE9DA', '#0d1117', '#151b23', '#0055FF'];
+const BG_SWATCHES = ['transparent', '#ffffff', '#eef4f9', '#ECE9DA', '#0d1117', '#151b23'];
 
 export const NewDocModal: React.FC = () => {
   const { newDocOpen, setNewDocOpen, createDocument } = useSymmetryStore();
@@ -197,10 +197,12 @@ export const NewDocModal: React.FC = () => {
                 type="button"
                 onClick={() => setBackground(hex)}
                 className={`w-7 h-7 rounded-full border-2 transition ${
-                  background === hex ? 'border-[#58EEFF] scale-110' : 'border-black/15 hover:scale-105'
+                  hex === 'transparent' ? 'sym-checker' : ''
+                } ${
+                  background === hex ? 'border-[var(--sym-primary)] scale-110' : 'border-black/15 hover:scale-105'
                 }`}
-                style={{ backgroundColor: hex }}
-                title={hex}
+                style={hex === 'transparent' ? undefined : { backgroundColor: hex }}
+                title={hex === 'transparent' ? 'Transparent Background (PNG/SVG)' : hex}
               />
             ))}
           </div>

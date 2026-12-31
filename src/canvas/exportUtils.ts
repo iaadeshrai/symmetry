@@ -47,8 +47,8 @@ export async function exportAsRaster(
   canvas.height = Math.round(doc.height * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas context unavailable');
-  if (format !== 'png') {
-    ctx.fillStyle = doc.background || '#ffffff';
+  if (format === 'jpeg') {
+    ctx.fillStyle = !doc.background || doc.background === 'transparent' ? '#ffffff' : doc.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);

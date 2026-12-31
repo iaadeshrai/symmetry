@@ -1921,8 +1921,8 @@ export const ArtboardCanvas: React.FC = () => {
                 style={{ transformOrigin: 'left bottom', transform: `scale(${Math.min(1.8, Math.max(0.75, 0.85 / Math.max(0.15, viewport.zoom)))})` }}
               >
                 <span
-                  className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                  style={{ backgroundColor: board.background }}
+                  className={`w-3 h-3 rounded-full border border-black/20 shrink-0 ${board.background === 'transparent' ? 'sym-checker' : ''}`}
+                  style={board.background === 'transparent' ? undefined : { backgroundColor: board.background }}
                 />
                 <span className="font-medium">{board.name || `Artboard ${bIdx + 1}`}</span>
                 <span className="opacity-55">{board.width}×{board.height}</span>
@@ -1945,9 +1945,9 @@ export const ArtboardCanvas: React.FC = () => {
                     width={board.width}
                     height={board.height}
                     viewBox={`0 0 ${board.width} ${board.height}`}
-                    className={`block rounded-[2px] border-2 border-[#58EEFF] ${viewport.showBleed ? 'overflow-visible' : ''}`}
+                    className={`block rounded-[2px] border-2 border-[#58EEFF] ${viewport.showBleed ? 'overflow-visible' : ''} ${board.background === 'transparent' ? 'sym-checker' : ''}`}
                     style={{
-                      backgroundColor: board.background,
+                      backgroundColor: board.background === 'transparent' ? 'transparent' : board.background,
                       filter: board.colorSpace === 'CMYK' ? 'saturate(0.88) contrast(0.98)' : undefined,
                     }}
                   >
@@ -2430,9 +2430,9 @@ export const ArtboardCanvas: React.FC = () => {
                     width={board.width}
                     height={board.height}
                     viewBox={`0 0 ${board.width} ${board.height}`}
-                    className="block rounded-[1px]"
+                    className={`block rounded-[1px] ${board.background === 'transparent' ? 'sym-checker' : ''}`}
                     style={{
-                      backgroundColor: board.background,
+                      backgroundColor: board.background === 'transparent' ? 'transparent' : board.background,
                       filter: board.colorSpace === 'CMYK' ? 'saturate(0.88) contrast(0.98)' : undefined,
                     }}
                   >
