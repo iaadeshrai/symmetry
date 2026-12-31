@@ -91,23 +91,28 @@ export const HomeView: React.FC = () => {
         onChange={handleImportFile}
       />
 
-      {/* Top Navigation Bar matching Screenshot 1 */}
-      <header className="relative z-20 flex items-center justify-between px-5 sm:px-7 pt-5 pb-3 safe-top">
-        {/* Left: Symmetry Brand Mark */}
-        <button
-          onClick={() => setHomeTab('docs')}
-          className="flex items-center gap-2.5 group"
-          title="Symmetry Studio"
-        >
-          <SymmetryMark size={34} className="shadow-[0_6px_18px_rgba(88,238,255,0.35)] transition group-hover:scale-105" />
-          <span className="text-[17px] font-semibold tracking-tight text-[var(--sym-text)] hidden sm:inline">
+      {/* Top Navigation Bar matching Editor exact 12px outer padding & orb */}
+      <header
+        className="relative z-20 flex items-center justify-between gap-2 px-3 pb-2"
+        style={{ paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))' }}
+      >
+        {/* Left: Exact Editor Circular App Mark Orb */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setHomeTab('docs')}
+            title="Symmetry Studio"
+            className="sym-glass-frame w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full flex items-center justify-center hover:scale-[1.03] transition active:scale-95"
+          >
+            <SymmetryMark size={23} />
+          </button>
+          <span className="text-[16px] font-semibold tracking-tight text-[var(--sym-text)] hidden sm:inline">
             Symmetry
           </span>
-        </button>
+        </div>
 
         {/* Center: Clean Open Docs Pill (Learn & Templates removed) */}
-        <div className="sym-dock h-10 rounded-full px-4 flex items-center gap-2 text-[12.5px] font-medium">
-          <span className="w-2 h-2 rounded-full bg-[#58EEFF]" />
+        <div className="sym-glass-frame h-11 sm:h-12 rounded-full px-4 flex items-center gap-2 text-[12.5px] font-medium">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--sym-primary)' }} />
           <span>{labels.openDocs}</span>
           {docs.length > 0 && (
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-black/10 opacity-75">
@@ -117,32 +122,32 @@ export const HomeView: React.FC = () => {
         </div>
 
         {/* Right: Account/Billing + Day/Night + Folder / Open + Primary Plus Button */}
-        <div className="sym-dock h-11 rounded-full p-1 flex items-center gap-1">
+        <div className="sym-glass-frame h-11 sm:h-12 rounded-full p-1 flex items-center gap-1">
           <button
             onClick={() => setProfileOpen(true)}
             title={labels.profile}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#c9d2df] hover:text-[#58EEFF] hover:bg-white/10 transition active:scale-95"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center sym-frame-icon hover:bg-black/5 transition active:scale-95"
           >
             <UserCircle className="w-[18px] h-[18px]" />
           </button>
           <button
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to Day (Light)' : 'Switch to Night (Dark)'}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#c9d2df] hover:text-[#58EEFF] hover:bg-white/10 transition active:scale-95"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center sym-frame-icon hover:bg-black/5 transition active:scale-95"
           >
             {theme === 'dark' ? <Sun className="w-[17px] h-[17px]" /> : <Moon className="w-[17px] h-[17px]" />}
           </button>
           <button
             onClick={() => fileRef.current?.click()}
             title="Import Symmetry JSON"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#c9d2df] hover:text-white hover:bg-white/10 transition active:scale-95"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center sym-frame-icon hover:bg-black/5 transition active:scale-95"
           >
             <FolderOpen className="w-[18px] h-[18px]" />
           </button>
           <button
             onClick={() => setNewDocOpen(true)}
             title="New Artboard"
-            className="w-9 h-9 rounded-full bg-[#58EEFF] hover:bg-[#7bf3ff] text-white flex items-center justify-center shadow-[0_4px_14px_rgba(88,238,255,0.45)] transition active:scale-90"
+            className="sym-active-mint w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition active:scale-90"
           >
             <Plus className="w-5 h-5" />
           </button>
@@ -150,7 +155,7 @@ export const HomeView: React.FC = () => {
       </header>
 
       {/* Main Content Grid */}
-      <main className="relative z-10 flex-1 overflow-y-auto sym-scroll px-5 sm:px-7 pt-3 pb-24">
+      <main className="relative z-10 flex-1 overflow-y-auto sym-scroll px-3 pt-2 pb-24">
         {docs.length === 0 ? (
             <div className="min-h-[60vh] flex flex-col items-center justify-center text-center space-y-4 animate-sym-pop">
               <SymmetryMark size={52} />
@@ -163,15 +168,16 @@ export const HomeView: React.FC = () => {
               <div className="flex items-center gap-2.5 pt-1">
                 <button
                   onClick={() => setNewDocOpen(true)}
-                  className="h-10 px-5 rounded-full bg-[#58EEFF] text-white text-xs font-medium flex items-center gap-1.5 shadow-[0_6px_18px_var(--sym-primary-glow)] active:scale-95 transition"
+                  className="h-10 px-5 rounded-full text-[#0d0f12] text-xs font-semibold flex items-center gap-1.5 shadow-[0_6px_18px_var(--sym-primary-glow)] active:scale-95 transition"
+                  style={{ backgroundColor: 'var(--sym-primary)' }}
                 >
                   <Plus className="w-4 h-4" /> New Artboard
                 </button>
                 <button
                   onClick={() => fileRef.current?.click()}
-                  className="h-10 px-5 rounded-full sym-dock text-xs font-medium flex items-center gap-1.5 active:scale-95 transition"
+                  className="h-10 px-5 rounded-full sym-glass-frame text-xs font-medium flex items-center gap-1.5 active:scale-95 transition"
                 >
-                  <FolderOpen className="w-4 h-4 text-[#58EEFF]" /> Open File
+                  <FolderOpen className="w-4 h-4" style={{ color: 'var(--sym-primary)' }} /> Open File
                 </button>
               </div>
             </div>
@@ -191,7 +197,7 @@ export const HomeView: React.FC = () => {
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: doc.accentDot || '#58EEFF' }}
+                        style={{ backgroundColor: 'var(--sym-primary)' }}
                       />
                       <span className="text-[11.5px] font-medium text-[#e6edf3] truncate">
                         {doc.title}
@@ -275,12 +281,15 @@ export const HomeView: React.FC = () => {
             {/* Subtle Create Card */}
             <button
               onClick={() => setNewDocOpen(true)}
-              className="rounded-[16px] border border-dashed border-white/[0.14] hover:border-[#58EEFF]/70 bg-white/[0.02] hover:bg-[#58EEFF]/[0.05] transition-all flex flex-col items-center justify-center gap-2 min-h-[195px] group"
+              className="rounded-[16px] border border-dashed border-black/15 hover:border-[var(--sym-primary)] bg-black/[0.02] hover:bg-black/[0.04] transition-all flex flex-col items-center justify-center gap-2 min-h-[195px] group"
             >
-              <div className="w-11 h-11 rounded-full bg-[#58EEFF]/15 group-hover:bg-[#58EEFF] text-[#58EEFF] group-hover:text-white flex items-center justify-center transition">
+              <div
+                className="w-11 h-11 rounded-full text-[#1a1a1a] flex items-center justify-center transition group-hover:scale-105"
+                style={{ backgroundColor: 'var(--sym-primary)' }}
+              >
                 <Plus className="w-5 h-5" />
               </div>
-              <span className="text-xs font-medium text-[#9aa5b5] group-hover:text-white transition">
+              <span className="text-xs font-medium opacity-75 group-hover:opacity-100 transition">
                 New Artboard
               </span>
             </button>
@@ -289,33 +298,39 @@ export const HomeView: React.FC = () => {
       </main>
 
       {/* Bottom Floating Bar: Settings/Help (left) + Status Badge (right) */}
-      <div className="fixed bottom-5 left-5 z-20 sym-dock h-10 rounded-full px-1.5 flex items-center gap-0.5 safe-bottom">
+      <div
+        className="fixed left-3 z-20 sym-glass-frame h-10 rounded-full px-1.5 flex items-center gap-0.5"
+        style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+      >
         <button
           onClick={() => setSettingsOpen(true)}
           title="Settings"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#9aa5b5] hover:text-white hover:bg-white/10 transition"
+          className="w-8 h-8 rounded-full flex items-center justify-center sym-frame-icon hover:bg-black/5 transition"
         >
           <Settings className="w-4 h-4" />
         </button>
         <button
           onClick={() => setHelpOpen(true)}
           title="Help & Shortcuts"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#9aa5b5] hover:text-white hover:bg-white/10 transition"
+          className="w-8 h-8 rounded-full flex items-center justify-center sym-frame-icon hover:bg-black/5 transition"
         >
           <HelpCircle className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="fixed bottom-5 right-5 z-20 safe-bottom">
+      <div
+        className="fixed right-3 z-20"
+        style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+      >
         <button
           onClick={(e) => {
             e.stopPropagation();
             setStatusOpen(!statusOpen);
           }}
           title="Workspace Status"
-          className="sym-dock w-10 h-10 rounded-full flex items-center justify-center hover:border-[#58EEFF]/60 transition"
+          className="sym-glass-frame w-10 h-10 rounded-full flex items-center justify-center transition"
         >
-          <Sparkles className="w-4 h-4 text-[#58EEFF]" />
+          <Sparkles className="w-4 h-4" style={{ color: 'var(--sym-primary)' }} />
         </button>
         {statusOpen && (
           <div

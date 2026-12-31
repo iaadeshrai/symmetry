@@ -1,14 +1,18 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
 import { Pipette, Plus, Ban, ArrowLeftRight, Trash2 } from '../icons';
 import { clamp, cmykToHex, hexToCmyk, hexToHsv, hsvToHex, isValidHex } from '../../types/color';
-import { useSymmetryStore } from '../../state/useSymmetryStore';
+import { findLayerById, useSymmetryStore } from '../../state/useSymmetryStore';
+import { GradientEditor } from './GradientEditor';
+import { SvDiscCanvas } from './SvDiscCanvas';
 
-type ColorSubTab = 'disc' | 'classic' | 'harmony' | 'values' | 'palettes';
+type ColorSubTab = 'disc' | 'classic' | 'grad' | 'harmony' | 'values' | 'palettes';
 
 export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ initialMode = 'wheel' }) => {
   const {
     docs,
     activeDocId,
+    selectedLayerId,
+    updateLayer,
     primaryColor,
     strokeColor,
     activeColorTarget,
@@ -238,7 +242,44 @@ export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ 
         </div>
       </div>
 
-      {/* Main Content Area by 5 Procreate Tabs */}
+      {/* Figma-Style Interactive Gradient Tab directly inside Colour Panel */}
+      {tab === 'grad' && (() => {
+        const layer = doc ? findLayerById(doc.layers, selectedLayerId) : null;
+        if (!layer || !['rect', 'ellipse', 'star'].includes(layer.type)) {
+          return (
+            <div className="sym-subcard rounded-2xl p-4 text-center space-y-1.5 text-[11px] text-[#7c8797]">
+              <div className="font-medium text-[#58EEFF]">Gradient Fill Editor</div>
+              <p>Select any Rectangle, Circle, or Star shape on the canvas to edit its live gradient stops, opacity & presets.</p>
+            </div>
+          );
+        }
+        const g = layer.fillGradient;
+        const gradVal = g
+          ? {
+              type: (g.type ?? 'linear') as 'linear' | 'radial',
+              angle: g.angle ?? 90,
+              from: g.from,
+              to: g.to,
+              stops: g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0, opacity: 100 }, { color: g.to, offset: 100, opacity: 100 }],
+            }
+          : {
+              type: 'linear' as const,
+              angle: 90,
+              from: '#FFFFFF',
+              to: '#999999',
+              stops: [{ color: '#FFFFFF', offset: 0, opacity: 100 }, { color: '#999999', offset: 100, opacity: 100 }],
+            };
+        return (
+          <div className="sym-subcard rounded-2xl p-2.5">
+            <GradientEditor
+              value={gradVal}
+              onChange={(next) => updateLayer(layer.id, { fillGradient: next })}
+            />
+          </div>
+        );
+      })()}
+
+      {/* Main Content Area by 6 Tabs */}
       {(tab === 'disc' || tab === 'classic') && (
         <div className="relative w-[202px] h-[202px] mx-auto flex items-center justify-center">
           <canvas
@@ -258,19 +299,23 @@ export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ 
             onPointerCancel={() => { draggingRef.current = null; }}
             className="w-full h-full cursor-crosshair touch-none"
           />
-          {(() => {
-            const boxPx = tab === 'disc' ? 126 : 100;
-            let tx = hsv.s;
-            let ty = 1 - hsv.v;
-            if (tab === 'disc') {
-              const dx = tx - 0.5;
-              const dy = ty - 0.5;
-              const dist = Math.hypot(dx, dy);
-              if (dist > 0.48) {
-                tx = 0.5 + (dx / dist) * 0.48;
-                ty = 0.5 + (dy / dist) * 0.48;
-              }
-            }
+          {tab === 'disc' ? (
+            <SvDiscCanvas
+              hue={hsv.h}
+              hsv={hsv}
+              size={128}
+              safeHex={hsvToHex(hsv)}
+              onChange={(next, commit) => {
+                setHsv(next);
+                const hex = hsvToHex(next);
+                setHexDraft(hex);
+                applyColor(hex, undefined, commit);
+              }}
+            />
+          ) : (() => {
+            const boxPx = 100;
+            const tx = hsv.s;
+            const ty = 1 - hsv.v;
             return (
               <div
                 ref={svRef}
@@ -291,9 +336,7 @@ export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ 
               >
                 {/* Clipped gradient disc / square */}
                 <div
-                  className={`absolute inset-0 overflow-hidden border border-white/40 shadow-inner pointer-events-none ${
-                    tab === 'disc' ? 'rounded-full' : 'rounded-xl'
-                  }`}
+                  className="absolute inset-0 overflow-hidden border border-white/40 shadow-inner pointer-events-none rounded-xl"
                   style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent" />
@@ -574,15 +617,16 @@ export const ColourPanel: React.FC<{ initialMode?: 'wheel' | 'swatches' }> = ({ 
         </div>
       </div>
 
-      {/* Procreate 5-Tab Bottom Segmented Switcher */}
-      <div className="grid grid-cols-5 gap-0.5 p-1 rounded-full bg-black/15 border-[var(--sym-stroke-w)] border-white/20">
+      {/* 6-Tab Bottom Segmented Switcher (incl. Figma-style Gradient Editor!) */}
+      <div className="grid grid-cols-6 gap-0.5 p-1 rounded-full bg-black/15 border-[var(--sym-stroke-w)] border-white/20">
         {(
           [
             { id: 'disc', label: 'Disc' },
             { id: 'classic', label: 'Classic' },
+            { id: 'grad', label: 'Grad' },
             { id: 'harmony', label: 'Harm' },
-            { id: 'values', label: 'Values' },
-            { id: 'palettes', label: 'Palette' },
+            { id: 'values', label: 'Vals' },
+            { id: 'palettes', label: 'Pal' },
           ] as { id: ColorSubTab; label: string }[]
         ).map((t) => (
           <button

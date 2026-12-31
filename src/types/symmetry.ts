@@ -1,9 +1,11 @@
 ﻿export type StudioMode =
-  | 'create'
+  | 'sketch'
   | 'vector'
   | 'pixel'
-  | 'typography'
+  | 'retouch'
   | 'layout'
+  | 'create'
+  | 'typography'
   | 'slice';
 
 export type SymmetryGuide = 'none' | 'vertical' | 'horizontal' | 'quad';
@@ -13,6 +15,7 @@ export type HomeTab = 'docs' | 'learn' | 'templates';
 export type ToolId =
   | 'move'
   | 'artboard'
+  | 'frame'
   | 'node'
   | 'pointTransform'
   | 'corner'
@@ -76,6 +79,7 @@ export type PanelId =
 export type ThemeMode = 'dark' | 'light';
 
 export interface GlassSettings {
+  enabled?: boolean; // true = Liquid Glass, false = Flat UI (Solid White / Black)
   lightAngle: number; // -180..180 deg, default -26
   lightIntensity: number; // 0..100 %, default 90
   refraction: number; // 0..100, default 100
@@ -87,6 +91,7 @@ export interface GlassSettings {
 }
 
 export const DEFAULT_GLASS: GlassSettings = {
+  enabled: true,
   lightAngle: -41,
   lightIntensity: 12,
   refraction: 100,
@@ -280,7 +285,7 @@ export interface BaseLayer {
     angle: number;
     from: string;
     to: string;
-    stops?: { color: string; offset: number }[];
+    stops?: { color: string; offset: number; opacity?: number }[];
   };
   // v3.6 Transparency Gradient Mode (SVG linear mask)
   opacityGradient?: { enabled: boolean; angle: number; startOpacity: number; endOpacity: number };
@@ -339,6 +344,8 @@ export interface ArtboardPage {
   name: string;
   width: number;
   height: number;
+  posX?: number;
+  posY?: number;
   colorSpace: 'RGB' | 'CMYK';
   background: string;
   masterPageId?: string;

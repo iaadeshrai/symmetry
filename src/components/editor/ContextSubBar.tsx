@@ -1,24 +1,22 @@
 ﻿import React, { useRef, useState } from 'react';
-import { GripHorizontal } from '../icons';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { DraggableBox } from './DraggableBox';
+import { ColorWheelPopover } from '../panels/ColorWheelButton';
 
 interface PillSliderProps {
   value: number;
   min: number;
   max: number;
-  showAccentDash?: boolean;
   label: string;
   onChange: (val: number) => void;
   onDragState: (active: boolean) => void;
 }
 
-/** Exact Procreate-style vertical capsule slider matching user's Reference Image 2 */
+/** Exact Uploaded Reference Vertical Slider: thin 6px track, live #94FF9B fill, clear circular Liquid Glass lens thumb */
 const VerticalPillSlider: React.FC<PillSliderProps> = ({
   value,
   min,
   max,
-  showAccentDash = false,
   label,
   onChange,
   onDragState,
@@ -26,14 +24,14 @@ const VerticalPillSlider: React.FC<PillSliderProps> = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min)));
-  // Thumb rides inside 120px track minus 28px thumb minus 4px padding = 88px travel
-  const thumbTop = 2 + (1 - pct) * 88;
-  const fillPct = Math.round(pct * 100);
+  const fillPct = Math.max(0, Math.min(100, pct * 100));
+  // 132px track minus 32px circular glass lens thumb = 100px vertical travel
+  const thumbTop = (1 - pct) * 100;
 
   const updateFromClientY = (clientY: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const rel = 1 - (clientY - rect.top - 15) / (rect.height - 30);
+    const rel = 1 - (clientY - rect.top - 16) / (rect.height - 32);
     const clamped = Math.max(0, Math.min(1, rel));
     const next = Math.round(min + clamped * (max - min));
     onChange(next);
@@ -62,32 +60,13 @@ const VerticalPillSlider: React.FC<PillSliderProps> = ({
         onDragState(false);
       }}
     >
-      {/* Procreate live vertical level fill inside capsule */}
-      <span
-        className="absolute inset-x-[3px] bottom-[3px] rounded-full opacity-25 pointer-events-none transition-all duration-75"
-        style={{
-          height: `calc(${fillPct}% - 4px)`,
-          minHeight: '6px',
-          backgroundColor: 'var(--sym-primary)',
-        }}
-      />
-      {/* Subtle Procreate center tick mark */}
-      <span
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-[3px] rounded-full opacity-35 pointer-events-none"
-        style={{ backgroundColor: 'var(--sym-text)' }}
-      />
-      {/* Full-circle sliding knob */}
-      <span
-        className="sym-pill-thumb"
-        style={{ top: `${thumbTop}px` }}
-      >
-        {showAccentDash && (
-          <span
-            className="block w-2.5 h-[3px] rounded-full"
-            style={{ backgroundColor: 'var(--sym-primary)' }}
-          />
-        )}
+      {/* Thin 6px track with live #94FF9B vertical fill visible cleanly through the clear glass lens */}
+      <span className="sym-pill-track">
+        <span className="sym-pill-fill" style={{ height: `${fillPct}%` }} />
       </span>
+
+      {/* Clear Refractive Circular Liquid Glass Lens Thumb */}
+      <span className="sym-pill-thumb" style={{ top: `${thumbTop}px` }} />
     </div>
   );
 };
@@ -98,6 +77,7 @@ export const ContextSubBar: React.FC = () => {
     strokeColor,
     activeColorTarget,
     setActiveColorTarget,
+    applyColor,
     strokeWidth,
     setStrokeWidth,
     brushOpacity,
@@ -109,18 +89,22 @@ export const ContextSubBar: React.FC = () => {
   } = useSymmetryStore();
 
   const [hudMode, setHudMode] = useState<'size' | 'opacity' | null>(null);
+  const [wheelTarget, setWheelTarget] = useState<'fill' | 'stroke' | null>(null);
+  const [wheelAnchor, setWheelAnchor] = useState<DOMRect | null>(null);
+  const fillOrbRef = useRef<HTMLButtonElement>(null);
+  const strokeOrbRef = useRef<HTMLButtonElement>(null);
   const chipRef = useRef<{ hex: string; x: number; y: number; started: boolean } | null>(null);
 
   const beginColorDrop = (hex: string, e: React.PointerEvent) => {
-    if (!hex || hex === 'none') return;
     chipRef.current = { hex, x: e.clientX, y: e.clientY, started: false };
   };
 
   const moveColorDrop = (e: React.PointerEvent) => {
     const c = chipRef.current;
-    if (!c || c.started) return;
+    if (!c || c.started || !c.hex || c.hex === 'none') return;
     if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > 7) {
       c.started = true;
+      setWheelTarget(null);
       startColorDrag(c.hex, e.clientX, e.clientY);
     }
   };
@@ -135,64 +119,85 @@ export const ContextSubBar: React.FC = () => {
     <DraggableBox
       offset={floats.subBar}
       onChange={(p) => setFloatOffset('subBar', p)}
-      className="fixed left-[64px] top-1/2 -translate-y-1/2 z-30 flex items-center gap-2.5"
+      className="fixed left-[68px] top-[76px] z-30 flex items-start gap-2.5"
     >
       <div className="flex flex-col items-center gap-2.5 animate-sym-slide-left">
-        {/* Top compact ColorDrop swatch pill */}
-        <div className="sym-dock w-[34px] rounded-full py-1.5 px-0.5 flex flex-col items-center gap-1.5">
-          <div
-            title="Drag sliders anywhere"
-            className="sym-drag-handle w-6 h-3.5 rounded-full flex items-center justify-center opacity-55 hover:opacity-100"
-          >
-            <GripHorizontal className="w-3 h-3" />
-          </div>
+        {/* Capsule 1: Single Rounded Glass Pill holding Fill Orb (#94FF9B) + Thick Black Hollow Stroke Ring */}
+        <div className="sym-glass-frame sym-drag-handle rounded-full p-[5px] flex flex-col items-center gap-[5px]">
           <button
-            onPointerDown={(e) => beginColorDrop(primaryColor, e)}
+            ref={fillOrbRef}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              beginColorDrop(primaryColor, e);
+            }}
             onPointerMove={moveColorDrop}
-            onPointerUp={() => endColorDrop(() => { setActiveColorTarget('fill'); openPanel('colour'); })}
+            onPointerUp={() => endColorDrop(() => {
+              setActiveColorTarget('fill');
+              setWheelAnchor(fillOrbRef.current?.getBoundingClientRect() ?? null);
+              setWheelTarget((t) => (t === 'fill' ? null : 'fill'));
+            })}
             onPointerCancel={() => { chipRef.current = null; }}
-            title="Fill Colour · Drag to ColorDrop!"
-            className={`w-6 h-6 rounded-full border transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none ${
-              activeColorTarget === 'fill' ? 'ring-2 ring-[#58EEFF]/50 border-[#58EEFF]' : 'border-black/15'
-            }`}
-            style={{ backgroundColor: primaryColor === 'none' ? 'transparent' : primaryColor }}
-          />
-          <button
-            onPointerDown={(e) => beginColorDrop(strokeColor, e)}
-            onPointerMove={moveColorDrop}
-            onPointerUp={() => endColorDrop(() => { setActiveColorTarget('stroke'); openPanel('colour'); })}
-            onPointerCancel={() => { chipRef.current = null; }}
-            title="Stroke Colour (hollow ring) · Drag to ColorDrop!"
-            className={`relative w-6 h-6 rounded-full transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none flex items-center justify-center bg-transparent ${
-              activeColorTarget === 'stroke' ? 'ring-2 ring-[#58EEFF]/55' : ''
+            title="Fill Color · Tap for Wheel · Drag to ColorDrop!"
+            className={`w-[32px] h-[32px] rounded-full transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none ${
+              activeColorTarget === 'fill' ? 'ring-2 ring-[#94FF9B]/55' : ''
             }`}
             style={{
-              border: strokeColor === 'none' ? '2px dashed rgba(244,63,94,0.85)' : `5px solid ${strokeColor}`,
+              backgroundColor: primaryColor === 'none' ? 'transparent' : primaryColor,
+              border: primaryColor === 'none' ? '2px dashed rgba(244,63,94,0.85)' : 'none',
+            }}
+          />
+
+          <button
+            ref={strokeOrbRef}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              beginColorDrop(strokeColor, e);
+            }}
+            onPointerMove={moveColorDrop}
+            onPointerUp={() => endColorDrop(() => {
+              setActiveColorTarget('stroke');
+              setWheelAnchor(strokeOrbRef.current?.getBoundingClientRect() ?? null);
+              setWheelTarget((t) => (t === 'stroke' ? null : 'stroke'));
+            })}
+            onPointerCancel={() => { chipRef.current = null; }}
+            title="Stroke Color · Tap for Wheel · Drag to ColorDrop!"
+            className={`relative w-[32px] h-[32px] rounded-full transition hover:scale-105 cursor-grab active:cursor-grabbing touch-none flex items-center justify-center ${
+              activeColorTarget === 'stroke' ? 'ring-2 ring-[#94FF9B]/55' : ''
+            }`}
+            style={{
+              backgroundColor: strokeColor === 'none' ? 'transparent' : strokeColor,
+              border: strokeColor === 'none' ? '2px dashed rgba(244,63,94,0.85)' : 'none',
             }}
           >
-            {strokeColor === 'none' && (
+            {strokeColor === 'none' ? (
               <span className="block w-4 h-[1.5px] bg-rose-500 rotate-45 rounded-full pointer-events-none" />
+            ) : (
+              <span className="w-[15px] h-[15px] rounded-full bg-white pointer-events-none" />
             )}
           </button>
+
+          <ColorWheelPopover
+            open={wheelTarget !== null}
+            anchorRect={wheelAnchor}
+            value={wheelTarget === 'stroke' ? strokeColor : primaryColor}
+            title={wheelTarget === 'stroke' ? 'Stroke Color' : 'Fill Color'}
+            onChange={(hex) => applyColor(hex, wheelTarget ?? 'fill')}
+            onClose={() => setWheelTarget(null)}
+            onClearNone={() => applyColor('none', wheelTarget ?? 'fill', true)}
+            onOpenFullPanel={() => openPanel('colour')}
+          />
         </div>
 
-        {/* Procreate Image-2 Stacked Capsule Sliders: Size (top, 1-400pt) + Opacity (bottom) */}
-        <div className="flex flex-col items-center gap-0.5">
+        {/* Capsule 2: Single Tall Continuous Glass Pill enclosing BOTH Thin Vertical #94FF9B Sliders */}
+        <div className="sym-glass-frame rounded-full py-3.5 px-[2px] flex flex-col items-center gap-4">
           <VerticalPillSlider
             value={strokeWidth}
             min={1}
             max={400}
-            showAccentDash
             label={`Brush Size (${strokeWidth} pt)`}
             onChange={setStrokeWidth}
             onDragState={(active) => setHudMode(active ? 'size' : null)}
           />
-          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full sym-dock leading-none">
-            {strokeWidth}
-          </span>
-        </div>
-
-        <div className="flex flex-col items-center gap-0.5">
           <VerticalPillSlider
             value={brushOpacity}
             min={10}
@@ -201,15 +206,12 @@ export const ContextSubBar: React.FC = () => {
             onChange={setBrushOpacity}
             onDragState={(active) => setHudMode(active ? 'opacity' : null)}
           />
-          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full sym-dock leading-none">
-            {brushOpacity}%
-          </span>
         </div>
       </div>
 
       {/* Live Procreate Floating Glass Size / Opacity Preview Card */}
       {hudMode && (
-        <div className="sym-panel w-[154px] h-[142px] rounded-[26px] p-3.5 flex flex-col items-center justify-between pointer-events-none animate-sym-pop">
+        <div className="sym-panel w-[150px] h-[138px] mt-24 rounded-[26px] p-3.5 flex flex-col items-center justify-between pointer-events-none animate-sym-pop">
           <div className="w-full flex items-center justify-between text-[12px]">
             <span className="font-semibold">{hudMode === 'size' ? 'Size' : 'Opacity'}</span>
             <span className="font-mono text-[#58EEFF]">
@@ -222,7 +224,7 @@ export const ContextSubBar: React.FC = () => {
               style={{
                 width: `${Math.max(10, Math.min(82, 10 + (strokeWidth / 400) * 72))}px`,
                 height: `${Math.max(10, Math.min(82, 10 + (strokeWidth / 400) * 72))}px`,
-                backgroundColor: primaryColor === 'none' ? '#58EEFF' : primaryColor,
+                backgroundColor: primaryColor === 'none' ? '#94FF9B' : primaryColor,
                 opacity: brushOpacity / 100,
               }}
             />

@@ -139,7 +139,7 @@ export const ProfileModal: React.FC = () => {
                 <UserCircle className="w-5 h-5 text-[#58EEFF]" />
                 <div>
                   <h2 className="text-sm font-semibold">Account, Preferences & Billing</h2>
-                  <p className="text-[10px] text-[#8b95a5]">Symmetry Design v4.4.0 · Sandbox / Local Demo Auth</p>
+                  <p className="text-[10px] text-[#8b95a5]">Symmetry Design v4.8.0 · Sandbox / Local Demo Auth</p>
                 </div>
               </div>
               <button

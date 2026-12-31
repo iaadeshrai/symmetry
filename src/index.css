@@ -35,9 +35,9 @@
   /* Frost 25 — user default optical glass */
   --sym-glass-filter-dock: blur(25px) saturate(230%) brightness(1.040) contrast(1.050);
   --sym-glass-filter: blur(25px) saturate(230%) brightness(1.040) contrast(1.050);
-  --sym-pill-track: rgba(28, 34, 46, 0.62);
-  --sym-pill-border: rgba(255, 255, 255, 0.32);
-  --sym-pill-thumb: linear-gradient(154deg, rgba(255, 255, 255, 0.98) 0%, rgba(226, 232, 240, 0.92) 100%);
+  --sym-pill-track: rgba(120, 120, 120, 0.24);
+  --sym-pill-border: rgba(255, 255, 255, 0.30);
+  --sym-pill-thumb: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%);
   --sym-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --sym-fluid: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -72,9 +72,9 @@
   --sym-glass-disp-warm: rgba(255, 130, 95, 0.106);
   --sym-glass-filter-dock: blur(25px) saturate(230%) brightness(1.040) contrast(1.050);
   --sym-glass-filter: blur(25px) saturate(230%) brightness(1.040) contrast(1.050);
-  --sym-pill-track: rgba(255, 255, 255, 0.76);
-  --sym-pill-border: rgba(15, 23, 42, 0.16);
-  --sym-pill-thumb: linear-gradient(154deg, #ffffff 0%, #f1f5f9 100%);
+  --sym-pill-track: rgba(120, 120, 120, 0.22);
+  --sym-pill-border: rgba(204, 204, 204, 0.65);
+  --sym-pill-thumb: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(245, 245, 245, 0.14) 100%);
 }
 
 * {
@@ -98,6 +98,163 @@ select {
   padding-top: 0;
   padding-bottom: 0;
   vertical-align: middle;
+}
+
+/* Live Settings-Linked Liquid Glass Frame Capsule (updates dynamically with Settings -> Glass Effect!) */
+.sym-glass-frame {
+  background:
+    radial-gradient(95% 95% at 28% 0%, var(--sym-glass-splay) 0%, transparent 62%),
+    linear-gradient(var(--sym-glass-angle, 154deg), var(--sym-dock-top) 0%, var(--sym-dock) 58%, rgba(0, 0, 0, 0.04) 100%);
+  -webkit-backdrop-filter: var(--sym-glass-filter-dock);
+  backdrop-filter: var(--sym-glass-filter-dock);
+  border: var(--sym-stroke-w) solid var(--sym-border);
+  box-shadow:
+    0 10px 26px var(--sym-shadow-soft),
+    0 2px 5px rgba(0, 0, 0, 0.08),
+    inset var(--sym-glass-x, 1px) var(--sym-glass-y, 1.8px) 1px var(--sym-glass-spec-tl),
+    inset 3px 6px 14px var(--sym-glass-splay),
+    inset -1px -1.8px 1px var(--sym-glass-spec-br),
+    inset -3px -6px 14px var(--sym-glass-depth),
+    inset 2px -1px 4px var(--sym-glass-disp-cool, transparent),
+    inset -2px 1px 4px var(--sym-glass-disp-warm, transparent);
+  color: var(--sym-text);
+  isolation: isolate;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+}
+
+:root[data-theme="light"] .sym-glass-frame {
+  color: #0f1115;
+}
+
+.sym-glass-frame button {
+  transition:
+    transform 240ms var(--sym-spring),
+    background-color 180ms var(--sym-fluid),
+    color 160ms ease,
+    box-shadow 220ms var(--sym-fluid);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sym-glass-frame button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+:root[data-theme="light"] .sym-glass-frame .text-\[\#aeb8c6\],
+:root[data-theme="light"] .sym-glass-frame .text-\[\#cbd5e1\],
+:root[data-theme="light"] .sym-glass-frame .text-\[\#9aa5b5\],
+:root[data-theme="light"] .sym-glass-frame .text-\[\#dce3ed\],
+:root[data-theme="light"] .sym-glass-frame .text-\[\#8b95a5\],
+:root[data-theme="light"] .sym-glass-frame .text-\[\#e5e9f0\] {
+  color: #1A1A1A;
+}
+
+.sym-frame-icon {
+  color: #7d7d7d;
+}
+
+:root[data-theme="light"] .sym-frame-icon {
+  color: #737373;
+}
+
+.sym-dots-icon {
+  color: rgba(125, 125, 125, 0.55);
+}
+
+:root[data-theme="light"] .sym-dots-icon {
+  color: #b4b8bf;
+}
+
+.sym-glass-frame .sym-active-mint {
+  background-color: var(--sym-primary) !important;
+  color: #1a1a1a !important;
+  box-shadow: none;
+}
+
+.sym-glass-frame .sym-active-mint svg {
+  color: #1a1a1a !important;
+}
+
+/* Flat UI Mode (Glass OFF): Pure #FFFFFF (Light) or #2E2F31 (Dark) solid cards — zero blur! */
+:root[data-ui-style="flat"] {
+  --sym-bg: #1e1f21;
+  --sym-canvas-desk: #1e1f21;
+  --sym-surface: #2e2f31;
+  --sym-dock: #2e2f31;
+  --sym-panel: #2e2f31;
+}
+
+:root[data-ui-style="flat"] .sym-glass-frame,
+:root[data-ui-style="flat"] .sym-dock,
+:root[data-ui-style="flat"] .sym-panel,
+:root[data-ui-style="flat"] .sym-glass-card {
+  background: #2E2F31 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.22) !important;
+  color: #f5f7fb;
+}
+
+:root[data-ui-style="flat"] .sym-subcard {
+  background: #38393c !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+}
+
+:root[data-ui-style="flat"] .sym-pill-thumb {
+  background: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+:root[data-ui-style="flat"][data-theme="light"] {
+  --sym-bg: #eef0f6;
+  --sym-canvas-desk: #eef0f6;
+  --sym-surface: #ffffff;
+  --sym-dock: #ffffff;
+  --sym-panel: #ffffff;
+}
+
+:root[data-ui-style="flat"][data-theme="light"] .sym-glass-frame,
+:root[data-ui-style="flat"][data-theme="light"] .sym-dock,
+:root[data-ui-style="flat"][data-theme="light"] .sym-panel,
+:root[data-ui-style="flat"][data-theme="light"] .sym-glass-card {
+  background: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  color: #0d0f12;
+}
+
+:root[data-ui-style="flat"][data-theme="light"] .sym-subcard {
+  background: #f5f7fb !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  box-shadow: none !important;
+}
+
+:root[data-ui-style="flat"][data-theme="light"] .sym-pill-thumb {
+  background: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* Also ensure disabled buttons keep crisp low-alpha contrast */
+:root[data-theme="light"] .sym-glass-frame button:disabled {
+  color: #0d0f12;
+  opacity: 0.28;
 }
 
 /* Exact Pure Crystal Glass — Android WebView Hardware-Composited & live controllable */
@@ -397,40 +554,78 @@ button.bg-\[\#58EEFF\],
   cursor: grab;
 }
 
-/* Procreate Image-2 Tactile Vertical Pill Track Slider (strokeless frameless glass) */
+/* User-Exact Uploaded Reference Thin Vertical Track + Clear Liquid Glass Lens Thumb */
 .sym-pill-slider {
   position: relative;
-  width: 34px;
-  height: 120px;
+  width: 38px;
+  height: 132px;
   border-radius: 9999px;
-  background: var(--sym-pill-track);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   border: none;
-  backdrop-filter: blur(6px) saturate(190%);
-  -webkit-backdrop-filter: blur(6px) saturate(190%);
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.12),
-    inset 1px 1.5px 1px var(--sym-glass-spec-tl),
-    inset -1px -1.5px 2px var(--sym-glass-depth);
+  box-shadow: none;
   touch-action: none;
   cursor: ns-resize;
 }
 
+.sym-pill-track {
+  position: relative;
+  width: 6px;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgba(120, 120, 120, 0.22);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sym-pill-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  background: var(--sym-primary);
+  pointer-events: none;
+  transition: height 60ms linear;
+}
+
 .sym-pill-thumb {
   position: absolute;
-  left: 3px;
-  width: 28px;
-  height: 28px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translateX(-50%);
   border-radius: 9999px;
-  background: var(--sym-pill-thumb);
-  border: none;
+  background:
+    radial-gradient(85% 65% at 50% 18%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(0, 0, 0, 0.04) 100%);
+  -webkit-backdrop-filter: blur(2.5px) saturate(185%) brightness(1.04);
+  backdrop-filter: blur(2.5px) saturate(185%) brightness(1.04);
+  border: 0.6px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0.5px rgba(255, 255, 255, 1);
+    0 5px 12px rgba(0, 0, 0, 0.20),
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    inset 0 2px 3px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.16),
+    inset 1.2px 0 2px rgba(255, 255, 255, 0.40),
+    inset -1.2px 0 2px rgba(255, 255, 255, 0.40);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   transition: transform 140ms var(--sym-spring);
+}
+
+:root[data-theme="light"] .sym-pill-thumb {
+  border-color: rgba(180, 186, 196, 0.65);
+  box-shadow:
+    0 5px 11px rgba(0, 0, 0, 0.16),
+    0 1px 2px rgba(0, 0, 0, 0.09),
+    inset 0 2px 3px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.14),
+    inset 1px 0 1.5px rgba(255, 255, 255, 0.70),
+    inset -1px 0 1.5px rgba(255, 255, 255, 0.70);
 }
 
 /* Procreate vertical scrollbar styling */
@@ -447,6 +642,84 @@ button.bg-\[\#58EEFF\],
 }
 .sym-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(88, 238, 255, 0.55);
+}
+
+/* Hide scrollbar gutter on slim icon docks so icons stay 100% dead-center while still scrolling smoothly */
+.sym-scroll-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sym-scroll-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Crisp theme-aware Blend Mode pill (fixes muddy bg-black/25 in Light/Day mode) */
+.sym-blend-pill {
+  background: rgba(255, 255, 255, 0.11);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  color: #f5f7fb;
+}
+.sym-blend-pill select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+}
+.sym-blend-pill select::-ms-expand {
+  display: none;
+}
+.sym-blend-pill option {
+  background: #161d24;
+  color: #f5f7fb;
+}
+:root[data-theme="light"] .sym-blend-pill {
+  background: rgba(255, 255, 255, 0.78);
+  border: 0.5px solid rgba(15, 23, 42, 0.12);
+  color: #0d0f12;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+:root[data-theme="light"] .sym-blend-pill option {
+  background: #ffffff;
+  color: #0d0f12;
+}
+
+/* Procreate Brush Library card styles */
+.sym-brush-cat {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e9f0;
+}
+.sym-brush-cat:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="light"] .sym-brush-cat {
+  background: rgba(15, 23, 42, 0.055);
+  color: #0d0f12;
+}
+:root[data-theme="light"] .sym-brush-cat:hover {
+  background: rgba(15, 23, 42, 0.10);
+}
+
+.sym-brush-card {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f1f5f9;
+}
+.sym-brush-card:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+:root[data-theme="light"] .sym-brush-card {
+  background: rgba(15, 23, 42, 0.045);
+  color: #0d0f12;
+}
+:root[data-theme="light"] .sym-brush-card:hover {
+  background: rgba(15, 23, 42, 0.085);
+}
+
+.sym-brush-active {
+  background: var(--sym-primary) !important;
+  color: #0d0f12 !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sym-primary) 38%, transparent);
 }
 
 /* Seamless Liquid Glass Spring Animations (no filter:blur() so Android WebView backdrop-filter NEVER breaks!) */

@@ -1,9 +1,22 @@
 ﻿import React, { useEffect, useState } from 'react';
-import { X, Keyboard, Sliders, Sun, Moon, RotateCcw } from '../icons';
+import { X, Plus, Keyboard, Sliders, Sun, Moon, RotateCcw } from '../icons';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { loadUnityAdsConfig, saveUnityAdsConfig } from '../../ads/unityAdsConfig';
+import { ColorWheelButton } from '../panels/ColorWheelButton';
 
 const ACCENT_PRESETS = ['#94FF9B', '#0055FF', '#58EEFF', '#EB653F', '#A78BFA', '#F43F5E'];
+const SAVED_ACCENTS_KEY = 'symmetry-saved-theme-colors-v1';
+
+function loadSavedAccents(): string[] {
+  try {
+    const raw = localStorage.getItem(SAVED_ACCENTS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr.filter((c): c is string => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c));
+    }
+  } catch { /* ignore */ }
+  return [];
+}
 
 export const Overlays: React.FC = () => {
   const {
@@ -25,7 +38,23 @@ export const Overlays: React.FC = () => {
     setViewport,
   } = useSymmetryStore();
   const [hexDraft, setHexDraft] = useState(accentColor);
+  const [savedAccents, setSavedAccents] = useState<string[]>(() => loadSavedAccents());
   const [unityCfg, setUnityCfg] = useState(() => loadUnityAdsConfig());
+
+  const saveCurrentAccent = () => {
+    const upper = accentColor.trim().toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(upper)) return;
+    if (ACCENT_PRESETS.includes(upper) || savedAccents.includes(upper)) return;
+    const next = [upper, ...savedAccents].slice(0, 12);
+    setSavedAccents(next);
+    try { localStorage.setItem(SAVED_ACCENTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+
+  const removeSavedAccent = (hex: string) => {
+    const next = savedAccents.filter((c) => c !== hex);
+    setSavedAccents(next);
+    try { localStorage.setItem(SAVED_ACCENTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     setHexDraft(accentColor);
@@ -77,7 +106,7 @@ export const Overlays: React.FC = () => {
               ))}
             </div>
             <div className="pt-2.5 border-t border-white/[0.10] flex items-center justify-between text-[10.5px] text-[#8b95a5]">
-              <span>Symmetry v4.4.0</span>
+              <span>Symmetry v4.8.0</span>
               <span className="font-medium text-[#58EEFF]">by @iaadeshrai</span>
             </div>
           </div>
@@ -149,6 +178,34 @@ export const Overlays: React.FC = () => {
                 </button>
               </div>
 
+              {/* Glass ON/OFF & Flat UI (Solid White / Black) Toggle */}
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-black/15">
+                <button
+                  type="button"
+                  onClick={() => setGlass({ enabled: true })}
+                  className={`h-7 rounded-full text-[11px] font-semibold transition ${
+                    glass.enabled !== false ? 'bg-[#58EEFF] text-[#0d0f12]' : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  Glass ON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGlass({ enabled: false })}
+                  className={`h-7 rounded-full text-[11px] font-semibold transition ${
+                    glass.enabled === false ? 'bg-[#58EEFF] text-[#0d0f12]' : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  Flat UI (Solid)
+                </button>
+              </div>
+
+              {glass.enabled === false ? (
+                <div className="text-[10.5px] opacity-70 text-center py-1 px-2">
+                  Flat solid <strong>{theme === 'light' ? '#FFFFFF (White)' : '#2E2F31 (Dark)'}</strong> cards active (zero blur). Toggle Day/Night above to switch!
+                </div>
+              ) : (
+                <>
               {/* Light Angle Dial + Numeric Inputs */}
               <div className="flex items-center gap-3 pb-1">
                 <div className="relative w-14 h-14 rounded-2xl bg-black/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -227,6 +284,8 @@ export const Overlays: React.FC = () => {
                   <span className="font-mono w-8 text-right shrink-0">{s.val}</span>
                 </div>
               ))}
+                </>
+              )}
             </div>
             <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
               <div className="flex items-center justify-between">
@@ -239,36 +298,35 @@ export const Overlays: React.FC = () => {
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                <label
+                <ColorWheelButton
+                  value={accentColor}
+                  onChange={setAccentColor}
+                  rainbow
                   title="Pick any custom UI color"
-                  className="relative w-9 h-9 rounded-full shrink-0 cursor-pointer overflow-hidden border border-white/30"
-                  style={{ background: 'conic-gradient(#f43f5e,#facc15,#4ade80,#58eeff,#3b82f6,#a78bfa,#f43f5e)' }}
-                >
-                  <input
-                    type="color"
-                    value={accentColor}
-                    onChange={(e) => setAccentColor(e.target.value)}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                  <span
-                    className="absolute inset-1.5 rounded-full border border-white/70 pointer-events-none"
-                    style={{ backgroundColor: accentColor }}
-                  />
-                </label>
+                  className="w-9 h-9 rounded-full shrink-0 cursor-pointer border border-white/30"
+                />
                 <input
                   value={hexDraft}
                   onChange={(e) => {
-                    const v = e.target.value;
+                    const v = e.target.value.toUpperCase();
                     setHexDraft(v);
-                    if (/^#[0-9a-fA-F]{6}$/.test(v.trim())) {
+                    if (/^#[0-9A-F]{6}$/.test(v.trim())) {
                       setAccentColor(v.trim());
                     }
                   }}
                   placeholder="#58EEFF"
                   className="flex-1 h-8 px-3 rounded-full bg-black/30 border border-white/15 text-xs font-mono text-white outline-none focus:border-[#58EEFF]"
                 />
+                <button
+                  type="button"
+                  onClick={saveCurrentAccent}
+                  title="Save current theme color to your presets"
+                  className="h-8 px-2.5 rounded-full bg-[#58EEFF] text-[#0d0f12] text-[10.5px] font-semibold flex items-center gap-1 shrink-0 active:scale-95 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Save
+                </button>
               </div>
-              <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {ACCENT_PRESETS.map((hex) => (
                   <button
                     key={hex}
@@ -281,6 +339,34 @@ export const Overlays: React.FC = () => {
                   />
                 ))}
               </div>
+              {savedAccents.length > 0 && (
+                <div className="pt-1 border-t border-white/10 space-y-1.5">
+                  <div className="text-[9.5px] uppercase tracking-wider opacity-60">Saved Theme Colors</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {savedAccents.map((hex) => (
+                      <div key={hex} className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => setAccentColor(hex)}
+                          title={`${hex} (click to apply)`}
+                          className={`w-6 h-6 rounded-full border-2 transition hover:scale-110 block ${
+                            accentColor.toUpperCase() === hex ? 'border-white scale-110' : 'border-white/25'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeSavedAccent(hex)}
+                          title={`Remove ${hex}`}
+                          className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[8px] leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 text-xs">
@@ -365,7 +451,7 @@ export const Overlays: React.FC = () => {
             </div>
 
             <p className="text-[10.5px] text-[#7c8797]">
-              Symmetry v4.4.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
+              Symmetry v4.8.0 · Primary Accent <span className="font-mono text-[#58EEFF]">{accentColor}</span> · by <span className="text-[#58EEFF]">@iaadeshrai</span>
             </p>
           </div>
         </div>

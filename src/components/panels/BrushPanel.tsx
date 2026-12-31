@@ -1,17 +1,167 @@
-﻿import React, { useRef } from 'react';
-import { Paintbrush, Pencil, Sparkles, Minus, Droplets, Upload, Trash2, Download, Plus } from '../icons';
+﻿import React, { useRef, useState } from 'react';
+import {
+  Paintbrush,
+  Pencil,
+  Sparkles,
+  Droplets,
+  Upload,
+  Trash2,
+  Download,
+  Plus,
+  SlidersHorizontal,
+  Boxes,
+} from '../icons';
 import type { BrushPresetId, CustomBrush } from '../../types/symmetry';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
 import { uid } from '../../state/sampleData';
 
-const PRESETS: { id: BrushPresetId; label: string; size: number; opacity: number; flow: number; blur: number; dashed: boolean; glow: boolean; icon: React.ReactNode }[] = [
-  { id: 'ink', label: 'Ink Pen', size: 4, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false, icon: <Paintbrush className="w-4 h-4" /> },
-  { id: 'pencil', label: 'Graphite', size: 2.5, opacity: 78, flow: 85, blur: 0, dashed: false, glow: false, icon: <Pencil className="w-4 h-4" /> },
-  { id: 'airbrush', label: 'Airbrush', size: 18, opacity: 62, flow: 50, blur: 4, dashed: false, glow: false, icon: <Droplets className="w-4 h-4" /> },
-  { id: 'marker', label: 'Marker', size: 12, opacity: 82, flow: 90, blur: 0, dashed: false, glow: false, icon: <Paintbrush className="w-4 h-4" /> },
-  { id: 'dashed', label: 'Dashed', size: 4, opacity: 100, flow: 100, blur: 0, dashed: true, glow: false, icon: <Minus className="w-4 h-4" /> },
-  { id: 'glow', label: 'Neon Glow', size: 6, opacity: 100, flow: 100, blur: 0, dashed: false, glow: true, icon: <Sparkles className="w-4 h-4" /> },
+type BrushCategoryId = 'markers' | 'inking' | 'sketch' | 'paints' | 'fx' | 'custom';
+
+interface LibraryBrush {
+  id: string;
+  preset: BrushPresetId;
+  category: BrushCategoryId;
+  label: string;
+  size: number;
+  opacity: number;
+  flow: number;
+  blur: number;
+  dashed: boolean;
+  glow: boolean;
+  strokeVariant: 'taper' | 'textured' | 'bold' | 'dashed' | 'soft' | 'calli';
+}
+
+const CATEGORIES: { id: BrushCategoryId; label: string; icon: React.ReactNode }[] = [
+  { id: 'markers', label: 'Markers', icon: <Paintbrush className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'sketch', label: 'Sketch', icon: <Pencil className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'inking', label: 'Inking', icon: <Paintbrush className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'paints', label: 'Paints', icon: <Droplets className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'fx', label: 'FX Glow', icon: <Sparkles className="w-3.5 h-3.5 shrink-0" /> },
+  { id: 'custom', label: 'Custom', icon: <Boxes className="w-3.5 h-3.5 shrink-0" /> },
 ];
+
+const LIBRARY_BRUSHES: LibraryBrush[] = [
+  // Crisp Vector Markers (blur: 0!)
+  { id: 'marker', preset: 'marker', category: 'markers', label: 'Chisel Marker', size: 12, opacity: 86, flow: 95, blur: 0, dashed: false, glow: false, strokeVariant: 'bold' },
+  { id: 'drymarker', preset: 'marker', category: 'markers', label: 'Flat Marker', size: 18, opacity: 64, flow: 90, blur: 0, dashed: false, glow: false, strokeVariant: 'bold' },
+  { id: 'dashed', preset: 'dashed', category: 'markers', label: 'Dashed Vector', size: 4, opacity: 100, flow: 100, blur: 0, dashed: true, glow: false, strokeVariant: 'dashed' },
+  { id: 'halftone', preset: 'dashed', category: 'markers', label: 'Halftone Dots', size: 8, opacity: 90, flow: 100, blur: 0, dashed: true, glow: false, strokeVariant: 'dashed' },
+
+  // Crisp Vector Sketch Textures (blur: 0!)
+  { id: 'pencil', preset: 'pencil', category: 'sketch', label: 'Graphite HB', size: 2.5, opacity: 82, flow: 90, blur: 0, dashed: false, glow: false, strokeVariant: 'textured' },
+  { id: 'charcoal', preset: 'pencil', category: 'sketch', label: 'Charcoal Edge', size: 9, opacity: 74, flow: 85, blur: 0, dashed: false, glow: false, strokeVariant: 'bold' },
+  { id: 'hatch', preset: 'dashed', category: 'sketch', label: 'Cross Hatch', size: 3, opacity: 85, flow: 95, blur: 0, dashed: true, glow: false, strokeVariant: 'textured' },
+
+  // Crisp Vector Inking (blur: 0!)
+  { id: 'ink', preset: 'ink', category: 'inking', label: 'Ink Pen', size: 4, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false, strokeVariant: 'taper' },
+  { id: 'manga', preset: 'ink', category: 'inking', label: 'Manga Inker', size: 3.5, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false, strokeVariant: 'taper' },
+  { id: 'technical', preset: 'ink', category: 'inking', label: 'Technical 0.5', size: 1.5, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false, strokeVariant: 'taper' },
+  { id: 'calligraphy', preset: 'ink', category: 'inking', label: 'Calligraphy', size: 7, opacity: 98, flow: 96, blur: 0, dashed: false, glow: false, strokeVariant: 'calli' },
+
+  // Crisp Paints & Wash (zero forced blur — crisp vector edge!)
+  { id: 'airbrush', preset: 'airbrush', category: 'paints', label: 'Soft Wash', size: 18, opacity: 42, flow: 65, blur: 0, dashed: false, glow: false, strokeVariant: 'soft' },
+  { id: 'watercolor', preset: 'airbrush', category: 'paints', label: 'Watercolor Flat', size: 24, opacity: 32, flow: 60, blur: 0, dashed: false, glow: false, strokeVariant: 'soft' },
+  { id: 'gouache', preset: 'marker', category: 'paints', label: 'Gouache Bold', size: 20, opacity: 92, flow: 95, blur: 0, dashed: false, glow: false, strokeVariant: 'bold' },
+
+  // Crisp Vector Glow FX (blur: 0 — pure vector glow!)
+  { id: 'glow', preset: 'glow', category: 'fx', label: 'Neon Glow', size: 5, opacity: 100, flow: 100, blur: 0, dashed: false, glow: true, strokeVariant: 'taper' },
+  { id: 'laser', preset: 'glow', category: 'fx', label: 'Laser Vector', size: 3, opacity: 100, flow: 100, blur: 0, dashed: false, glow: true, strokeVariant: 'calli' },
+  { id: 'stipple', preset: 'dashed', category: 'fx', label: 'Stipple Glow', size: 6, opacity: 95, flow: 100, blur: 0, dashed: true, glow: true, strokeVariant: 'dashed' },
+];
+
+/** Expressive Procreate-style organic tapered stroke SVG preview */
+const StrokePreview: React.FC<{ variant: LibraryBrush['strokeVariant']; active: boolean; glow?: boolean }> = ({
+  variant,
+  active,
+  glow = false,
+}) => {
+  const color = active ? '#0d0f12' : 'currentColor';
+  if (variant === 'dashed') {
+    return (
+      <svg viewBox="0 0 180 26" className="w-full h-6">
+        <path
+          d="M 8 15 Q 52 7, 94 14 T 172 11"
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray="11 10"
+          opacity={active ? 0.92 : 0.8}
+        />
+      </svg>
+    );
+  }
+  if (variant === 'soft') {
+    return (
+      <svg viewBox="0 0 180 28" className="w-full h-7">
+        <path
+          d="M 8 16 C 38 11, 70 21, 110 15 C 138 10, 156 12, 172 14"
+          fill="none"
+          stroke={color}
+          strokeWidth="12"
+          strokeLinecap="round"
+          opacity={active ? 0.65 : 0.5}
+          style={{ filter: 'blur(2.5px)' }}
+        />
+        <path
+          d="M 14 16 C 44 12, 74 20, 112 15 C 138 11, 154 13, 166 14"
+          fill="none"
+          stroke={color}
+          strokeWidth="5"
+          strokeLinecap="round"
+          opacity={active ? 0.85 : 0.65}
+          style={{ filter: 'blur(1px)' }}
+        />
+      </svg>
+    );
+  }
+  if (variant === 'textured') {
+    return (
+      <svg viewBox="0 0 180 26" className="w-full h-6">
+        <path
+          d="M 8 15 C 35 18, 66 20, 108 12 C 136 8, 155 10, 172 12 C 154 14, 134 14, 104 17 C 66 22, 34 20, 8 15 Z"
+          fill={color}
+          opacity={active ? 0.82 : 0.68}
+        />
+        <path
+          d="M 22 14 Q 82 11, 158 11"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.2"
+          strokeDasharray="3 3"
+          opacity={active ? 0.45 : 0.35}
+        />
+      </svg>
+    );
+  }
+  if (variant === 'calli') {
+    return (
+      <svg viewBox="0 0 180 26" className="w-full h-6">
+        <path
+          d="M 8 17 C 30 19, 64 23, 102 12 C 132 4, 154 6, 172 9 C 154 11, 132 10, 106 16 C 68 25, 32 23, 8 17 Z"
+          fill={color}
+          opacity={active ? 0.95 : 0.85}
+          style={glow ? { filter: `drop-shadow(0 0 5px ${active ? '#ffffff' : 'var(--sym-primary)'})` } : undefined}
+        />
+      </svg>
+    );
+  }
+  // 'taper' & 'bold' organic ribbon brush strokes matching Procreate Orca/Lovely/Olive style
+  const path =
+    variant === 'bold'
+      ? 'M 8 12 C 30 14, 62 21, 98 12 C 132 4, 154 7, 172 11 C 156 15, 134 17, 102 19 C 64 22, 28 21, 8 12 Z'
+      : 'M 8 13 C 34 15, 62 22, 98 14 C 130 7, 154 9, 172 11 C 152 14, 128 16, 98 18 C 60 22, 32 19, 8 13 Z';
+  return (
+    <svg viewBox="0 0 180 26" className="w-full h-6">
+      <path
+        d={path}
+        fill={color}
+        opacity={active ? 0.95 : 0.84}
+        style={glow ? { filter: `drop-shadow(0 0 5px ${active ? '#ffffff' : 'var(--sym-primary)'})` } : undefined}
+      />
+    </svg>
+  );
+};
 
 export const BrushPanel: React.FC = () => {
   const {
@@ -23,28 +173,32 @@ export const BrushPanel: React.FC = () => {
     addCustomBrush,
     deleteCustomBrush,
     setTool,
-    primaryColor,
     showToast,
   } = useSymmetryStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [category, setCategory] = useState<BrushCategoryId>('inking');
+  const [selectedLibId, setSelectedLibId] = useState<string>('ink');
+  const [showControls, setShowControls] = useState<boolean>(false);
 
-  const pickPreset = (p: (typeof PRESETS)[number]) => {
+  const pickLibraryBrush = (b: LibraryBrush) => {
+    setSelectedLibId(b.id);
     setBrush({
-      preset: p.id,
+      preset: b.preset,
       customBrushId: undefined,
       tipImage: undefined,
-      size: p.size,
-      opacity: p.opacity,
-      flow: p.flow,
-      blur: p.blur,
-      dashed: p.dashed,
-      glow: p.glow,
+      size: b.size,
+      opacity: b.opacity,
+      flow: b.flow,
+      blur: b.blur,
+      dashed: b.dashed,
+      glow: b.glow,
     });
     setTool('brush');
-    showToast(`Brush preset: ${p.label}`);
+    showToast(`Brush: ${b.label}`);
   };
 
   const pickCustomBrush = (b: CustomBrush) => {
+    setSelectedLibId(b.id);
     setBrush({
       preset: 'custom',
       customBrushId: b.id,
@@ -77,7 +231,7 @@ export const BrushPanel: React.FC = () => {
           const list: Partial<CustomBrush>[] = Array.isArray(parsed) ? parsed : [parsed];
           let count = 0;
           list.forEach((raw) => {
-            const b: CustomBrush = {
+            addCustomBrush({
               id: uid('brsh'),
               name: String(raw.name || baseName).slice(0, 32),
               size: Math.max(1, Math.min(400, Number(raw.size) || 8)),
@@ -89,10 +243,10 @@ export const BrushPanel: React.FC = () => {
               glow: Boolean(raw.glow),
               spacing: Math.max(10, Math.min(150, Number(raw.spacing) || 35)),
               tipImage: typeof raw.tipImage === 'string' && raw.tipImage.startsWith('data:image/') ? raw.tipImage : undefined,
-            };
-            addCustomBrush(b);
+            });
             count += 1;
           });
+          setCategory('custom');
           showToast(`Imported ${count} brush${count === 1 ? '' : 'es'}`);
         } catch {
           showToast('Invalid brush JSON / .symbrush file');
@@ -123,6 +277,7 @@ export const BrushPanel: React.FC = () => {
           spacing: 35,
           tipImage: dataUrl,
         });
+        setCategory('custom');
         showToast(`Imported tip brush: ${baseName}`);
       };
       reader.readAsDataURL(file);
@@ -135,9 +290,7 @@ export const BrushPanel: React.FC = () => {
         let verLabel = 'v1';
         if (ext === 'abr' && reader.result instanceof ArrayBuffer && reader.result.byteLength >= 4) {
           const view = new DataView(reader.result);
-          const maj = view.getUint16(0, false);
-          const min = view.getUint16(2, false);
-          verLabel = `ABR v${maj}.${min}`;
+          verLabel = `ABR v${view.getUint16(0, false)}.${view.getUint16(2, false)}`;
         }
         addCustomBrush({
           id: uid('brsh'),
@@ -151,7 +304,8 @@ export const BrushPanel: React.FC = () => {
           glow: false,
           spacing: 30,
         });
-        showToast(`Loaded ${verLabel} preset metadata (proprietary tip raster fallback)`);
+        setCategory('custom');
+        showToast(`Loaded ${verLabel} preset metadata`);
       };
       reader.readAsArrayBuffer(file);
       return;
@@ -175,6 +329,7 @@ export const BrushPanel: React.FC = () => {
       tipImage: brush.tipImage,
     };
     addCustomBrush(newBrush);
+    setCategory('custom');
     showToast(`Saved "${newBrush.name}"`);
   };
 
@@ -203,239 +358,245 @@ export const BrushPanel: React.FC = () => {
     showToast(`Exported ${payload.name}`);
   };
 
-  return (
-    <div className="space-y-3">
-      {/* Live Stroke Preview */}
-      <div className="sym-subcard rounded-2xl p-3 flex items-center justify-center h-16">
-        {brush.tipImage ? (
-          <div className="flex items-center gap-2">
-            <img
-              src={brush.tipImage}
-              alt="Brush tip preview"
-              className="object-contain"
-              style={{ width: Math.max(14, Math.min(40, brush.size * 1.4)), height: Math.max(14, Math.min(40, brush.size * 1.4)), opacity: brush.opacity / 100 }}
-            />
-            <span className="text-[10.5px] text-[#8b95a5]">Custom Image Tip · {brush.spacing ?? 35}% spacing</span>
-          </div>
-        ) : (
-          <svg width="200" height="44" viewBox="0 0 200 44">
-            <path
-              d="M 10 28 Q 55 4, 100 24 T 190 18"
-              fill="none"
-              stroke={primaryColor === 'none' ? '#58EEFF' : primaryColor}
-              strokeWidth={Math.max(1.5, Math.min(20, brush.size))}
-              strokeLinecap="round"
-              strokeDasharray={brush.dashed ? '8 8' : undefined}
-              opacity={brush.opacity / 100}
-              style={{
-                filter: [
-                  brush.blur > 0 ? `blur(${brush.blur}px)` : '',
-                  brush.glow ? `drop-shadow(0 0 8px ${primaryColor === 'none' ? '#58EEFF' : primaryColor})` : '',
-                ].filter(Boolean).join(' ') || undefined,
-              }}
-            />
-          </svg>
-        )}
-      </div>
+  const catBrushes = LIBRARY_BRUSHES.filter((b) => b.category === category);
 
-      {/* Symmetry Mirror Drawing Guide (for Sketching & Illustration) */}
-      <div className="sym-subcard rounded-2xl p-2 space-y-1.5">
-        <div className="text-[10px] uppercase tracking-wider text-[#8b95a5] px-0.5">Symmetry Mirror Guide</div>
-        <div className="grid grid-cols-4 gap-1">
-          {([
-            ['none', 'Off'],
-            ['vertical', 'V-Mir'],
-            ['horizontal', 'H-Mir'],
-            ['quad', '4×'],
-          ] as const).map(([id, lbl]) => (
-            <button
-              key={id}
-              onClick={() => setSymmetryGuide(id)}
-              className={`h-7 rounded-full text-[10px] font-medium transition ${
-                symmetryGuide === id ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.06] text-[#cbd5e1] hover:bg-white/[0.14]'
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
+  return (
+    <div className="space-y-2.5">
+      {/* Procreate-style Brush Library Header */}
+      <div className="flex items-center justify-between px-0.5">
+        <span className="text-[12.5px] font-semibold tracking-tight">Brush Library</span>
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,.symbrush,.abr,.brush,.brushset,.png,.svg,.webp,.jpg,.jpeg"
+            onChange={handleImportBrush}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => setShowControls((v) => !v)}
+            title="Toggle Brush Settings & Symmetry Guide"
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition ${
+              showControls ? 'sym-brush-active' : 'sym-brush-cat'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveCurrent}
+            title="Save Current Brush to Custom"
+            className="w-7 h-7 rounded-full sym-brush-cat flex items-center justify-center transition active:scale-90"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Import / Save / Export Brush Actions */}
-      <div className="flex items-center gap-1.5">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.symbrush,.abr,.brush,.brushset,.png,.svg,.webp,.jpg,.jpeg"
-          onChange={handleImportBrush}
-          className="hidden"
-        />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="flex-1 h-8 rounded-full bg-[#58EEFF] text-white text-[10.5px] font-medium flex items-center justify-center gap-1.5 active:scale-95 transition"
-        >
-          <Upload className="w-3.5 h-3.5" /> Import Brush
-        </button>
-        <button
-          onClick={handleSaveCurrent}
-          title="Save current settings as custom brush"
-          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-[#dce3ed] transition"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={handleExportBrush}
-          title="Export active brush (.symbrush.json)"
-          className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-[#dce3ed] transition"
-        >
-          <Download className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      {/* Exact Procreate 2-Column Library: Left Categories + Right Organic Stroke Cards */}
+      <div className="flex gap-2 items-stretch min-h-[246px]">
+        {/* Left Category Tabs */}
+        <div className="w-[104px] shrink-0 flex flex-col gap-1.5">
+          {CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategory(cat.id)}
+                className={`h-9 px-2.5 rounded-full flex items-center gap-2 text-[11px] font-medium transition active:scale-95 ${
+                  active ? 'sym-brush-active' : 'sym-brush-cat'
+                }`}
+              >
+                {cat.icon}
+                <span className="truncate">{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Imported Custom Brushes */}
-      {customBrushes.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="text-[10px] uppercase tracking-wider text-[#8b95a5] px-0.5">Imported Brushes ({customBrushes.length})</div>
-          <div className="grid grid-cols-1 gap-1.5 max-h-36 overflow-y-auto sym-scroll">
-            {customBrushes.map((b) => {
-              const active = brush.preset === 'custom' && brush.customBrushId === b.id;
+        {/* Right Stroke Preview List */}
+        <div className="flex-1 min-w-0 flex flex-col gap-2 max-h-[268px] overflow-y-auto sym-scroll-none pr-0.5">
+          {category === 'custom' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="h-9 px-3 rounded-full bg-[#58EEFF] text-[#0d0f12] text-[10.5px] font-semibold flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition"
+              >
+                <Upload className="w-3.5 h-3.5" /> Import Brush File
+              </button>
+              {customBrushes.length === 0 ? (
+                <div className="sym-brush-card rounded-[16px] p-4 text-center text-[10.5px] opacity-65">
+                  No custom brushes yet. Tap <strong>+</strong> or import <code>.json / .abr / .png / .svg</code>.
+                </div>
+              ) : (
+                customBrushes.map((b) => {
+                  const active = brush.preset === 'custom' && brush.customBrushId === b.id;
+                  return (
+                    <div
+                      key={b.id}
+                      onClick={() => pickCustomBrush(b)}
+                      style={{ borderRadius: '40px' }}
+                      className={`px-3.5 py-2 cursor-pointer transition active:scale-[0.98] ${
+                        active ? 'sym-brush-active' : 'sym-brush-card'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span className="text-[10.5px] font-semibold truncate">{b.name}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteCustomBrush(b.id);
+                          }}
+                          title="Delete custom brush"
+                          className="w-5 h-5 rounded-full hover:bg-black/15 flex items-center justify-center shrink-0 opacity-70 hover:opacity-100"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                      {b.tipImage ? (
+                        <img
+                          src={b.tipImage}
+                          alt={b.name}
+                          className="h-6 object-contain opacity-85"
+                        />
+                      ) : (
+                        <StrokePreview variant={b.dashed ? 'dashed' : b.blur > 2 ? 'soft' : 'taper'} active={active} glow={b.glow} />
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </>
+          ) : (
+            catBrushes.map((b) => {
+              const active = brush.preset !== 'custom' && selectedLibId === b.id;
               return (
-                <div
+                <button
                   key={b.id}
-                  className={`flex items-center gap-1.5 h-9 px-2 rounded-full transition ${
-                    active ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#dce3ed]'
+                  type="button"
+                  onClick={() => pickLibraryBrush(b)}
+                  style={{ borderRadius: '40px' }}
+                  className={`w-full px-3.5 py-2 text-left transition active:scale-[0.98] flex flex-col gap-0.5 ${
+                    active ? 'sym-brush-active' : 'sym-brush-card'
                   }`}
                 >
-                  <button
-                    onClick={() => pickCustomBrush(b)}
-                    className="flex-1 flex items-center gap-2 text-left text-[11px] min-w-0"
-                  >
-                    {b.tipImage ? (
-                      <img src={b.tipImage} alt="" className="w-5 h-5 rounded-full object-cover bg-black/20 shrink-0" />
-                    ) : (
-                      <Paintbrush className="w-3.5 h-3.5 shrink-0" />
-                    )}
-                    <span className="truncate">{b.name}</span>
-                  </button>
-                  <button
-                    onClick={() => deleteCustomBrush(b.id)}
-                    title="Delete custom brush"
-                    className="w-6 h-6 rounded-full hover:bg-black/20 flex items-center justify-center shrink-0 opacity-75 hover:opacity-100"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+                  <span className="text-[10.5px] font-semibold leading-tight">{b.label}</span>
+                  <StrokePreview variant={b.strokeVariant} active={active} glow={b.glow} />
+                </button>
               );
-            })}
-          </div>
+            })
+          )}
         </div>
-      )}
-
-      {/* Presets Grid */}
-      <div className="grid grid-cols-2 gap-1.5">
-        {PRESETS.map((p) => {
-          const active = brush.preset === p.id;
-          return (
-            <button
-              key={p.id}
-              onClick={() => pickPreset(p)}
-              className={`h-10 px-2.5 rounded-xl flex items-center gap-2 text-[11px] transition active:scale-95 ${
-                active
-                  ? 'bg-[#58EEFF] text-white shadow-[0_4px_12px_rgba(88,238,255,0.4)]'
-                  : 'bg-white/[0.06] hover:bg-white/[0.12] text-[#dce3ed]'
-              }`}
-            >
-              {p.icon}
-              <span>{p.label}</span>
-            </button>
-          );
-        })}
       </div>
 
-      {/* Sliders: Size, Opacity, Flow, Stabilizer, Softness */}
-      <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
-        <div className="flex items-center gap-2 text-[10.5px]">
-          <span className="text-[#8b95a5] w-16">Scale / Size</span>
-          <input type="range" min={1} max={400} value={brush.size} onChange={(e) => setBrush({ size: Number(e.target.value) })} className="sym-slider flex-1" />
-          <input
-            type="number"
-            min={1}
-            max={400}
-            value={brush.size}
-            onChange={(e) => setBrush({ size: Math.max(1, Math.min(400, Number(e.target.value) || 1)) })}
-            className="w-11 h-6 px-1 rounded-full bg-black/15 font-mono text-[10px] text-center outline-none"
-          />
-        </div>
-        <div className="flex items-center gap-2 text-[10.5px]">
-          <span className="text-[#8b95a5] w-16">Opacity</span>
-          <input type="range" min={5} max={100} value={brush.opacity} onChange={(e) => setBrush({ opacity: Number(e.target.value) })} className="sym-slider flex-1" />
-          <span className="font-mono text-white w-9 text-right">{brush.opacity}%</span>
-        </div>
-        <div className="flex items-center gap-2 text-[10.5px]">
-          <span className="text-[#8b95a5] w-16">Flow</span>
-          <input type="range" min={5} max={100} value={brush.flow} onChange={(e) => setBrush({ flow: Number(e.target.value) })} className="sym-slider flex-1" />
-          <span className="font-mono text-white w-9 text-right">{brush.flow}%</span>
-        </div>
-        <div className="flex items-center gap-2 text-[10.5px]">
-          <span className="text-[#8b95a5] w-16">Stabilizer</span>
-          <input type="range" min={0} max={100} value={brush.stabilizer} onChange={(e) => setBrush({ stabilizer: Number(e.target.value) })} className="sym-slider flex-1" />
-          <span className="font-mono text-white w-9 text-right">{brush.stabilizer}%</span>
-        </div>
-        <div className="flex items-center gap-2 text-[10.5px]">
-          <span className="text-[#8b95a5] w-16">Softness</span>
-          <input type="range" min={0} max={12} step={0.5} value={brush.blur} onChange={(e) => setBrush({ blur: Number(e.target.value) })} className="sym-slider flex-1" />
-          <span className="font-mono text-white w-9 text-right">{brush.blur}px</span>
-        </div>
-        {brush.tipImage && (
-          <div className="flex items-center gap-2 text-[10.5px]">
-            <span className="text-[#8b95a5] w-16">Spacing</span>
-            <input type="range" min={10} max={150} value={brush.spacing ?? 35} onChange={(e) => setBrush({ spacing: Number(e.target.value) })} className="sym-slider flex-1" />
-            <span className="font-mono text-white w-9 text-right">{brush.spacing ?? 35}%</span>
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-1.5">
+      {/* Collapsible / Quick Tuning Section (keeps ALL original controls accessible without crowding!) */}
+      <div className="flex items-center gap-1.5 pt-0.5">
         <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex-1 h-7 rounded-full sym-brush-cat text-[10px] font-medium flex items-center justify-center gap-1 transition"
+        >
+          <Upload className="w-3 h-3" /> Import
+        </button>
+        <button
+          type="button"
+          onClick={handleExportBrush}
+          className="flex-1 h-7 rounded-full sym-brush-cat text-[10px] font-medium flex items-center justify-center gap-1 transition"
+        >
+          <Download className="w-3 h-3" /> Export
+        </button>
+        <button
+          type="button"
           onClick={() => setBrush({ dashed: !brush.dashed })}
-          className={`h-8 rounded-lg text-[11px] transition ${brush.dashed ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.06] text-[#cbd5e1]'}`}
+          className={`flex-1 h-7 rounded-full text-[10px] font-medium transition ${
+            brush.dashed ? 'sym-brush-active' : 'sym-brush-cat'
+          }`}
         >
           Dashed
         </button>
         <button
+          type="button"
           onClick={() => setBrush({ glow: !brush.glow })}
-          className={`h-8 rounded-lg text-[11px] transition ${brush.glow ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.06] text-[#cbd5e1]'}`}
+          className={`flex-1 h-7 rounded-full text-[10px] font-medium transition ${
+            brush.glow ? 'sym-brush-active' : 'sym-brush-cat'
+          }`}
         >
-          Glow FX
+          Glow
         </button>
       </div>
 
-      {/* v3.0 Online / Curated Brush Library */}
-      <div className="sym-subcard rounded-2xl p-2.5 space-y-1.5">
-        <div className="text-[10px] uppercase tracking-wider text-[#58EEFF]">Online Brush Library</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {[
-            { name: 'Manga Inker', size: 3.5, opacity: 100, flow: 100, blur: 0, dashed: false, glow: false },
-            { name: 'Watercolor', size: 22, opacity: 45, flow: 55, blur: 5, dashed: false, glow: false },
-            { name: 'Charcoal', size: 10, opacity: 70, flow: 75, blur: 1, dashed: false, glow: false },
-            { name: 'Calligraphy', size: 7, opacity: 96, flow: 92, blur: 0, dashed: false, glow: false },
-            { name: 'Halftone', size: 8, opacity: 85, flow: 90, blur: 0, dashed: true, glow: false },
-            { name: 'Laser Glow', size: 5, opacity: 100, flow: 100, blur: 1, dashed: false, glow: true },
-          ].map((pack) => (
-            <button
-              key={pack.name}
-              onClick={() => {
-                addCustomBrush({ id: uid('brsh'), ...pack, stabilizer: 45 });
-                showToast(`Added "${pack.name}" from Brush Library`);
-              }}
-              className="h-7 px-2 rounded-full bg-white/[0.06] hover:bg-[#58EEFF] hover:!text-white text-[10px] flex items-center justify-between transition"
-            >
-              <span className="truncate">{pack.name}</span>
-              <Plus className="w-3 h-3 shrink-0" />
-            </button>
-          ))}
+      {showControls && (
+        <div className="sym-subcard rounded-2xl p-2.5 space-y-2 animate-sym-pop">
+          <div className="space-y-1">
+            <div className="text-[9.5px] uppercase tracking-wider opacity-60 px-0.5">Symmetry Mirror Guide</div>
+            <div className="grid grid-cols-4 gap-1">
+              {([
+                ['none', 'Off'],
+                ['vertical', 'V-Mir'],
+                ['horizontal', 'H-Mir'],
+                ['quad', '4×'],
+              ] as const).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSymmetryGuide(id)}
+                  className={`h-6 rounded-full text-[9.5px] font-medium transition ${
+                    symmetryGuide === id ? 'sym-brush-active' : 'sym-brush-cat'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="opacity-70 w-14">Size</span>
+              <input type="range" min={1} max={400} value={brush.size} onChange={(e) => setBrush({ size: Number(e.target.value) })} className="sym-slider flex-1" />
+              <input
+                type="number"
+                min={1}
+                max={400}
+                value={brush.size}
+                onChange={(e) => setBrush({ size: Math.max(1, Math.min(400, Number(e.target.value) || 1)) })}
+                className="w-11 h-6 px-1 rounded-full bg-black/10 font-mono text-[10px] text-center outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="opacity-70 w-14">Opacity</span>
+              <input type="range" min={5} max={100} value={brush.opacity} onChange={(e) => setBrush({ opacity: Number(e.target.value) })} className="sym-slider flex-1" />
+              <span className="font-mono w-9 text-right">{brush.opacity}%</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="opacity-70 w-14">Flow</span>
+              <input type="range" min={5} max={100} value={brush.flow} onChange={(e) => setBrush({ flow: Number(e.target.value) })} className="sym-slider flex-1" />
+              <span className="font-mono w-9 text-right">{brush.flow}%</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="opacity-70 w-14">Stabilizer</span>
+              <input type="range" min={0} max={100} value={brush.stabilizer} onChange={(e) => setBrush({ stabilizer: Number(e.target.value) })} className="sym-slider flex-1" />
+              <span className="font-mono w-9 text-right">{brush.stabilizer}%</span>
+            </div>
+            <div className="flex items-center gap-2 text-[10.5px]">
+              <span className="opacity-70 w-14">Softness</span>
+              <input type="range" min={0} max={12} step={0.5} value={brush.blur} onChange={(e) => setBrush({ blur: Number(e.target.value) })} className="sym-slider flex-1" />
+              <span className="font-mono w-9 text-right">{brush.blur}px</span>
+            </div>
+            {brush.tipImage && (
+              <div className="flex items-center gap-2 text-[10.5px]">
+                <span className="opacity-70 w-14">Spacing</span>
+                <input type="range" min={10} max={150} value={brush.spacing ?? 35} onChange={(e) => setBrush({ spacing: Number(e.target.value) })} className="sym-slider flex-1" />
+                <span className="font-mono w-9 text-right">{brush.spacing ?? 35}%</span>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

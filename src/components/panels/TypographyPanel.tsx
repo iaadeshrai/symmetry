@@ -24,15 +24,10 @@ import {
 } from '../icons';
 import { DEFAULT_FX, DEFAULT_STROKE, type CustomFont, type TextCase } from '../../types/symmetry';
 import { findLayerById, injectGoogleFontLink, registerFontFace, useSymmetryStore } from '../../state/useSymmetryStore';
+import { FREE_GOOGLE_FONTS } from '../../data/fonts';
 import { uid } from '../../state/sampleData';
 
-const GOOGLE_FONTS_CATALOG = [
-  'Inter', 'Poppins', 'Montserrat', 'Roboto', 'Plus Jakarta Sans', 'Outfit',
-  'Sora', 'DM Sans', 'Manrope', 'Space Grotesk', 'Raleway', 'Nunito',
-  'Playfair Display', 'Lora', 'Merriweather', 'Instrument Serif', 'Cormorant Garamond', 'Libre Baskerville',
-  'Bebas Neue', 'Oswald', 'Archivo Black', 'Syne', 'Righteous', 'Anton',
-  'Pacifico', 'Caveat', 'Dancing Script', 'Lobster', 'Fira Code', 'IBM Plex Mono',
-];
+const GOOGLE_FONTS_CATALOG = FREE_GOOGLE_FONTS.map((f) => f.name);
 
 const FONTS = [
   { label: 'Manrope', val: '"Manrope", sans-serif' },

@@ -34,32 +34,7 @@ export const TopGeometryBar: React.FC = () => {
     viewport,
     setViewport,
     openPanel,
-    updateLayer,
-    docs,
-    activeDocId,
-    showToast,
   } = useSymmetryStore();
-
-  const cycleSymmetry = () => {
-    const order = ['none', 'vertical', 'horizontal', 'quad'] as const;
-    const next = order[(order.indexOf(symmetryGuide) + 1) % order.length];
-    setSymmetryGuide(next);
-  };
-
-  const quickAutoEnhance = () => {
-    const doc = docs.find((d) => d.id === activeDocId);
-    if (!doc || !selectedLayerId) {
-      openPanel('adjust');
-      return;
-    }
-    const target = doc.layers.find((l) => l.id === selectedLayerId);
-    if (target) {
-      updateLayer(target.id, { fx: { ...target.fx, brightness: 106, contrast: 112, saturate: 122 } }, true, 'Auto Enhance');
-      showToast('Auto Enhanced photo tone & vibrance');
-    } else {
-      openPanel('adjust');
-    }
-  };
 
   const [menu, setMenu] = useState<'arrange' | 'flip' | 'align' | 'snap' | null>(null);
   const toggleMenu = (m: 'arrange' | 'flip' | 'align' | 'snap') => setMenu((cur) => (cur === m ? null : m));
@@ -69,66 +44,8 @@ export const TopGeometryBar: React.FC = () => {
   const showInsertModes = mode === 'vector' || mode === 'layout';
 
   return (
-    <div className="fixed top-[60px] left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-136px)] pointer-events-auto">
-      <div className="sym-dock h-8 rounded-full px-1.5 flex items-center gap-0.5 overflow-x-auto sym-scroll whitespace-nowrap animate-sym-pop">
-        {/* Mode-specific quick shortcut badge */}
-        {(mode === 'create' || mode === 'vector') && (
-          <>
-            <button
-              onClick={cycleSymmetry}
-              title="Toggle Symmetry Mirror Drawing Guide"
-              className={`h-6 px-2.5 rounded-full text-[10px] font-medium transition ${
-                symmetryGuide !== 'none'
-                  ? 'bg-[#58EEFF] text-white'
-                  : 'bg-white/[0.08] hover:bg-white/[0.15] text-[#dce3ed]'
-              }`}
-            >
-              {symmetryGuide === 'none' ? 'Sym: Off' : symmetryGuide === 'vertical' ? 'Sym: V' : symmetryGuide === 'horizontal' ? 'Sym: H' : 'Sym: 4×'}
-            </button>
-            <button
-              onClick={() => openPanel('brushes')}
-              className="h-6 px-2.5 rounded-full bg-white/[0.08] hover:bg-[#58EEFF]/20 text-[10px] font-medium text-[#dce3ed] hover:text-[#58EEFF] transition mr-0.5"
-            >
-              Brushes
-            </button>
-          </>
-        )}
-        {mode === 'slice' && (
-          <button
-            onClick={() => openPanel('slice')}
-            className="h-6 px-2.5 rounded-full bg-[#58EEFF]/20 hover:bg-[#58EEFF] text-[10px] font-medium text-[#58EEFF] hover:text-white transition mr-0.5"
-          >
-            Batch Slices
-          </button>
-        )}
-        {mode === 'pixel' && (
-          <>
-            <button
-              onClick={quickAutoEnhance}
-              title="One-tap Auto Enhance selected photo"
-              className="h-6 px-2.5 rounded-full bg-[#58EEFF]/20 hover:bg-[#58EEFF] text-[10px] font-medium text-[#58EEFF] hover:text-white transition"
-            >
-              Auto Enhance
-            </button>
-            <button
-              onClick={() => openPanel('adjust')}
-              className="h-6 px-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[10px] font-medium text-[#dce3ed] transition mr-0.5"
-            >
-              Color Balance
-            </button>
-          </>
-        )}
-        {mode === 'layout' && (
-          <button
-            onClick={() => setViewport({ showBleed: !viewport.showBleed })}
-            className={`h-6 px-2.5 rounded-full text-[10px] font-medium transition mr-0.5 ${
-              viewport.showBleed ? 'bg-[#58EEFF] text-white' : 'bg-white/[0.08] text-[#dce3ed] hover:bg-white/[0.15]'
-            }`}
-          >
-            Bleed
-          </button>
-        )}
-
+    <div className="fixed top-[66px] left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-240px)] hidden sm:block pointer-events-auto">
+      <div className="sym-glass-frame h-8 rounded-full px-1.5 flex items-center gap-0.5 overflow-x-auto sym-scroll whitespace-nowrap animate-sym-pop">
         {/* 5 Boolean Geometry Operations (Vector mode only) */}
         {showBooleans && (
           <>
@@ -195,7 +112,7 @@ export const TopGeometryBar: React.FC = () => {
           disabled={!selectedLayerId}
           onClick={() => toggleMenu('arrange')}
           title="Arrange Order & Group"
-          className={`w-6 h-6 rounded-full flex items-center justify-center transition ${menu === 'arrange' ? 'bg-[#58EEFF] text-white' : disabledCls}`}
+          className={`w-6 h-6 rounded-full flex items-center justify-center transition ${menu === 'arrange' ? 'sym-active-mint' : `sym-frame-icon ${disabledCls}`}`}
         >
           <Layers className="w-3.5 h-3.5" />
         </button>
@@ -205,7 +122,7 @@ export const TopGeometryBar: React.FC = () => {
           disabled={!selectedLayerId}
           onClick={() => toggleMenu('flip')}
           title="Flip Horizontal / Vertical"
-          className={`w-6 h-6 rounded-full flex items-center justify-center transition ${menu === 'flip' ? 'bg-[#58EEFF] text-white' : disabledCls}`}
+          className={`w-6 h-6 rounded-full flex items-center justify-center transition ${menu === 'flip' ? 'sym-active-mint' : `sym-frame-icon ${disabledCls}`}`}
         >
           <FlipHorizontal2 className="w-3.5 h-3.5" />
         </button>
@@ -266,7 +183,7 @@ export const TopGeometryBar: React.FC = () => {
           onClick={() => setViewport({ snapEnabled: !viewport.snapEnabled })}
           title="Toggle Magnetic Snapping"
           className={`w-6 h-6 rounded-full flex items-center justify-center transition ${
-            viewport.snapEnabled ? 'bg-[#58EEFF] text-white' : 'text-[#aeb8c6] hover:bg-white/10'
+            viewport.snapEnabled ? 'sym-active-mint' : 'sym-frame-icon hover:bg-white/10'
           }`}
         >
           <Magnet className="w-3.5 h-3.5" />
@@ -274,7 +191,7 @@ export const TopGeometryBar: React.FC = () => {
         <button
           onClick={() => toggleMenu('snap')}
           title="Snapping & Guide Options"
-          className="w-5 h-6 rounded-full flex items-center justify-center text-[#aeb8c6] hover:text-white transition"
+          className="w-5 h-6 rounded-full flex items-center justify-center sym-frame-icon transition"
         >
           <ChevronDown className="w-3 h-3" />
         </button>
@@ -348,23 +265,59 @@ export const TopGeometryBar: React.FC = () => {
       )}
 
       {menu === 'snap' && (
-        <div className="absolute top-10 right-0 sym-panel w-48 rounded-2xl p-2 space-y-1 animate-sym-pop z-50 text-[11px]">
-          {[
-            { label: 'Magnetic Snapping', key: 'snapEnabled' as const },
-            { label: 'Show Grid Overlay', key: 'showGrid' as const },
-            { label: 'Curved Text Guides', key: 'showGuides' as const },
-            { label: 'Print Bleed (3mm)', key: 'showBleed' as const },
-          ].map((opt) => (
-            <label key={opt.key} className="flex items-center justify-between px-2 py-1 rounded-full hover:bg-white/[0.06] cursor-pointer">
-              <span>{opt.label}</span>
-              <input
-                type="checkbox"
-                checked={Boolean(viewport[opt.key])}
-                onChange={(e) => setViewport({ [opt.key]: e.target.checked })}
-                className="accent-[#58EEFF] w-3.5 h-3.5"
-              />
-            </label>
-          ))}
+        <div className="absolute top-10 right-0 sym-panel w-52 rounded-2xl p-2.5 space-y-2 animate-sym-pop z-50 text-[11px]">
+          <div className="space-y-0.5">
+            {[
+              { label: 'Magnetic Snapping', key: 'snapEnabled' as const },
+              { label: 'Show Grid Overlay', key: 'showGrid' as const },
+              { label: 'Curved Text Guides', key: 'showGuides' as const },
+              { label: 'Print Bleed (3mm)', key: 'showBleed' as const },
+            ].map((opt) => (
+              <label key={opt.key} className="flex items-center justify-between px-2 py-1 rounded-full hover:bg-black/5 cursor-pointer">
+                <span>{opt.label}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(viewport[opt.key])}
+                  onChange={(e) => setViewport({ [opt.key]: e.target.checked })}
+                  className="accent-[#58EEFF] w-3.5 h-3.5"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="border-t border-black/10 pt-2 space-y-1.5">
+            <div className="text-[9.5px] uppercase tracking-wider opacity-60 px-1">Symmetry Guide</div>
+            <div className="grid grid-cols-4 gap-1">
+              {([
+                ['none', 'Off'],
+                ['vertical', 'V'],
+                ['horizontal', 'H'],
+                ['quad', '4×'],
+              ] as const).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSymmetryGuide(id)}
+                  className={`h-6 rounded-full text-[10px] font-medium transition ${
+                    symmetryGuide === id ? 'sym-brush-active' : 'sym-brush-cat'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              openPanel('brushes');
+              setMenu(null);
+            }}
+            className="w-full h-7 rounded-full sym-brush-cat text-[10.5px] font-medium transition"
+          >
+            Open Brushes Library
+          </button>
         </div>
       )}
     </div>

@@ -6,7 +6,14 @@ import {
   type LayerNode,
   type Point2D,
 } from '../types/symmetry';
-import { findLayerById, useSymmetryStore } from '../state/useSymmetryStore';
+import {
+  ARTBOARD_GAP_X,
+  ARTBOARD_GAP_Y,
+  computeBoardPositions,
+  findLayerById,
+  flattenLayers,
+  useSymmetryStore,
+} from '../state/useSymmetryStore';
 import { uid } from '../state/sampleData';
 import {
   arcPathD,
@@ -19,7 +26,7 @@ import {
 } from './svgHelpers';
 
 interface DragSession {
-  kind: 'pan' | 'move' | 'resize' | 'rotate' | 'draw' | 'shape' | 'node';
+  kind: 'pan' | 'move' | 'moveMulti' | 'marquee' | 'artboard' | 'resize' | 'rotate' | 'draw' | 'shape' | 'node' | 'gradient';
   startClientX: number;
   startClientY: number;
   startArtX: number;
@@ -29,6 +36,8 @@ interface DragSession {
   origPanX?: number;
   origPanY?: number;
   origLayer?: LayerNode;
+  origLayers?: LayerNode[];
+  marqueeAdditive?: boolean;
   points?: Point2D[];
   shapeStart?: Point2D;
 }
@@ -73,7 +82,10 @@ export const ArtboardCanvas: React.FC = () => {
     mode,
     activeTool,
     selectedLayerId,
+    selectedLayerIds,
     setSelectedLayer,
+    setSelectedLayers,
+    toggleLayerSelection,
     primaryColor,
     strokeColor,
     strokeWidth,
@@ -89,15 +101,19 @@ export const ArtboardCanvas: React.FC = () => {
     openPanel,
     addLayer,
     updateLayer,
+    batchUpdateLayers,
     deleteLayer,
-    requestDeleteLayer,
+    requestDeleteSelectedLayers,
     commitHistorySnapshot,
+    updateArtboardPageMeta,
+    applyBooleanOp,
     applyColor,
     setTool,
     showToast,
   } = useSymmetryStore();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragSession | null>(null);
   const gestureRef = useRef<TouchGestureState>({
@@ -121,8 +137,15 @@ export const ArtboardCanvas: React.FC = () => {
   const [penPoints, setPenPoints] = useState<Point2D[]>([]);
   const [liveFreehand, setLiveFreehand] = useState<Point2D[] | null>(null);
   const [liveShape, setLiveShape] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [liveMarquee, setLiveMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [liveArtboardDrag, setLiveArtboardDrag] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [pressRing, setPressRing] = useState<{ x: number; y: number; label: string } | null>(null);
   const [measurePts, setMeasurePts] = useState<{ a: Point2D; b: Point2D | null } | null>(null);
+  const [smartGuides, setSmartGuides] = useState<{
+    vLines: { x: number; y1: number; y2: number }[];
+    hLines: { y: number; x1: number; x2: number }[];
+    gaps: { x1: number; y1: number; x2: number; y2: number; label: string }[];
+  } | null>(null);
   const [dropperLoupe, setDropperLoupe] = useState<{ x: number; y: number; color: string; prev: string } | null>(null);
   const pixelBufRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; scale: number; ready: boolean } | null>(null);
   const dropperRafRef = useRef<number | null>(null);
@@ -395,13 +418,21 @@ export const ArtboardCanvas: React.FC = () => {
         else useSymmetryStore.getState().undo();
       } else if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         useSymmetryStore.getState().toggleFullscreenUi();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        const curDoc = useSymmetryStore.getState().docs.find((d) => d.id === useSymmetryStore.getState().activeDocId);
+        if (curDoc) {
+          e.preventDefault();
+          const allIds = flattenLayers(curDoc.layers).filter((l) => l.visible && !l.locked && l.type !== 'group').map((l) => l.id);
+          useSymmetryStore.getState().setSelectedLayers(allIds);
+          useSymmetryStore.getState().showToast(`Selected ${allIds.length} layers`);
+        }
       } else if (e.key === 'Enter' && penPoints.length >= 2) {
         finishPenPath(false);
       } else if (e.key === 'Escape') {
         setPenPoints([]);
         setSelectedLayer(null);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedLayerId) {
-        requestDeleteLayer(selectedLayerId);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedLayerId || selectedLayerIds.length > 0)) {
+        requestDeleteSelectedLayers();
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -414,7 +445,7 @@ export const ArtboardCanvas: React.FC = () => {
       window.removeEventListener('keyup', onKeyUp);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [penPoints, selectedLayerId]);
+  }, [penPoints, selectedLayerId, selectedLayerIds]);
 
   if (!doc) return null;
 
@@ -515,7 +546,17 @@ export const ArtboardCanvas: React.FC = () => {
     const pt = clientToArtboard(e.clientX, e.clientY);
 
     if (activeTool === 'move') {
-      setSelectedLayer(null);
+      if (!e.shiftKey) setSelectedLayer(null);
+      dragRef.current = {
+        kind: 'marquee',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startArtX: pt.x,
+        startArtY: pt.y,
+        marqueeAdditive: e.shiftKey,
+      };
+      setLiveMarquee({ x: pt.x, y: pt.y, w: 0, h: 0 });
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       return;
     }
 
@@ -553,7 +594,23 @@ export const ArtboardCanvas: React.FC = () => {
       return;
     }
 
-    if (activeTool === 'rect' || activeTool === 'ellipse' || activeTool === 'star') {
+    if (activeTool === 'artboard') {
+      const deskRect = deskRef.current?.getBoundingClientRect();
+      const dx = deskRect ? (e.clientX - deskRect.left) / Math.max(0.01, viewport.zoom) : 0;
+      const dy = deskRect ? (e.clientY - deskRect.top) / Math.max(0.01, viewport.zoom) : 0;
+      dragRef.current = {
+        kind: 'artboard',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startArtX: dx,
+        startArtY: dy,
+      };
+      setLiveArtboardDrag({ x: dx, y: dy, w: 0, h: 0 });
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (activeTool === 'rect' || activeTool === 'ellipse' || activeTool === 'star' || activeTool === 'frame') {
       dragRef.current = {
         kind: 'shape',
         startClientX: e.clientX,
@@ -676,6 +733,13 @@ export const ArtboardCanvas: React.FC = () => {
     if (activeTool === 'crop') {
       showToast('Artboard framing active — drag canvas with Hand or Zoom to reframe');
     }
+
+    if (activeTool === 'floodFill' && doc) {
+      const bg = primaryColor === 'none' ? '#ffffff' : primaryColor;
+      const targetBoardId = doc.activeArtboardId || doc.artboards?.[0]?.id;
+      if (targetBoardId) updateArtboardPageMeta(targetBoardId, { background: bg });
+      showToast(`Artboard background filled: ${bg}`);
+    }
   };
 
   const handleLayerPointerDown = (e: React.PointerEvent, node: LayerNode) => {
@@ -717,20 +781,140 @@ export const ArtboardCanvas: React.FC = () => {
     }
 
     if (activeTool === 'gradient') {
+      const fromCol = primaryColor === 'none' ? '#94FF9B' : primaryColor;
       const nextGrad = node.fillGradient
-        ? { angle: (node.fillGradient.angle + 45) % 360, from: primaryColor === 'none' ? '#58EEFF' : primaryColor, to: '#1e1b4b' }
-        : { angle: 135, from: primaryColor === 'none' ? '#58EEFF' : primaryColor, to: '#a78bfa' };
+        ? { ...node.fillGradient, angle: (node.fillGradient.angle + 45) % 360 }
+        : { angle: 135, from: fromCol, to: '#1e1b4b' };
       updateLayer(node.id, { fillGradient: nextGrad }, true, 'Linear Gradient');
-      showToast(`Applied gradient (${nextGrad.angle}°)`);
+      showToast(`Applied gradient (${nextGrad.angle}°) — drag handles to adjust`);
+      return;
+    }
+
+    if (activeTool === 'floodFill') {
+      if (node.locked) {
+        showToast(`${node.name} is locked`);
+        return;
+      }
+      const nextFill = primaryColor === 'none' ? 'none' : primaryColor;
+      updateLayer(
+        node.id,
+        {
+          fill: nextFill,
+          fillGradient: undefined,
+          ...(node.type === 'path' ? { closed: true } : {}),
+        },
+        true,
+        `Flood Fill ${node.name}`
+      );
+      showToast(`Filled ${node.name} with ${nextFill}`);
+      return;
+    }
+
+    if (activeTool === 'knife') {
+      if (node.locked) {
+        showToast(`${node.name} is locked`);
+        return;
+      }
+      if (node.type === 'path' && node.points && node.points.length >= 3) {
+        const mid = Math.floor(node.points.length / 2);
+        const firstPts = node.points.slice(0, mid + 1);
+        const secondPts = node.points.slice(mid);
+        updateLayer(node.id, { points: firstPts, closed: false }, true, `Knife split ${node.name}`);
+        addLayer(
+          {
+            ...JSON.parse(JSON.stringify(node)),
+            id: uid('lyr'),
+            name: `${node.name} Cut`,
+            points: secondPts,
+            closed: false,
+          },
+          `Knife piece`,
+          false
+        );
+        showToast(`Split ${node.name} into 2 vector paths`);
+      } else {
+        showToast('Knife splits drawn vector strokes (3+ points)');
+      }
+      return;
+    }
+
+    if (activeTool === 'transparency') {
+      if (node.locked) return;
+      const steps = [1, 0.75, 0.5, 0.25];
+      const curIdx = steps.findIndex((s) => Math.abs(node.opacity - s) < 0.12);
+      const nextOp = steps[(curIdx + 1) % steps.length];
+      updateLayer(node.id, { opacity: nextOp }, true, `Opacity ${Math.round(nextOp * 100)}%`);
+      showToast(`${node.name} opacity: ${Math.round(nextOp * 100)}%`);
+      return;
+    }
+
+    if (activeTool === 'width') {
+      if (node.locked) return;
+      const nextW = (node.stroke.width || 0) >= 32 ? 2 : (node.stroke.width || 0) + 4;
+      updateLayer(
+        node.id,
+        { stroke: { ...node.stroke, color: node.stroke.color === 'none' ? (primaryColor === 'none' ? '#1a1a1a' : primaryColor) : node.stroke.color, width: nextW } },
+        true,
+        `Stroke Width ${nextW}px`
+      );
+      showToast(`Stroke width: ${nextW}px`);
+      return;
+    }
+
+    if (activeTool === 'builder') {
+      if (selectedLayerId && selectedLayerId !== node.id) {
+        setSelectedLayer(node.id);
+        applyBooleanOp('add');
+        showToast('Shape Builder merged selected vector shapes');
+      } else {
+        setSelectedLayer(node.id);
+        showToast('Select another shape with Shape Builder to merge');
+      }
+      return;
+    }
+
+    if (activeTool === 'blend') {
+      if (!node.locked) {
+        const blendSteps = ['normal', 'multiply', 'screen', 'overlay'] as const;
+        const curIdx = blendSteps.indexOf(node.blendMode as typeof blendSteps[number]);
+        const nextBlend = blendSteps[(curIdx + 1) % blendSteps.length];
+        updateLayer(node.id, { blendMode: nextBlend }, true, `Blend: ${nextBlend}`);
+        showToast(`Blend mode: ${nextBlend}`);
+      }
       return;
     }
 
     if (activeTool !== 'move' && activeTool !== 'node') return;
 
+    if (activeTool === 'move' && e.shiftKey) {
+      toggleLayerSelection(node.id);
+      return;
+    }
+
+    const pt = clientToArtboard(e.clientX, e.clientY);
+
+    // If clicking a layer already inside a multi-selection, drag ALL selected layers together!
+    if (activeTool === 'move' && selectedLayerIds.length > 1 && selectedLayerIds.includes(node.id)) {
+      const groupNodes = selectedLayerIds
+        .map((id) => findLayerById(doc.layers, id))
+        .filter((l): l is LayerNode => Boolean(l && !l.locked));
+      if (groupNodes.length > 0) {
+        dragRef.current = {
+          kind: 'moveMulti',
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          startArtX: pt.x,
+          startArtY: pt.y,
+          origLayers: JSON.parse(JSON.stringify(groupNodes)) as LayerNode[],
+        };
+        wrapperRef.current?.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
     setSelectedLayer(node.id);
     if (node.locked) return;
 
-    const pt = clientToArtboard(e.clientX, e.clientY);
     dragRef.current = {
       kind: 'move',
       startClientX: e.clientX,
@@ -774,6 +958,22 @@ export const ArtboardCanvas: React.FC = () => {
     wrapperRef.current?.setPointerCapture(e.pointerId);
   };
 
+  const handleGradientPointerDown = (e: React.PointerEvent, end: 'start' | 'end') => {
+    if (!selectedLayer || selectedLayer.locked || !selectedLayer.fillGradient) return;
+    e.stopPropagation();
+    const pt = clientToArtboard(e.clientX, e.clientY);
+    dragRef.current = {
+      kind: 'gradient',
+      handle: end,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startArtX: pt.x,
+      startArtY: pt.y,
+      origLayer: JSON.parse(JSON.stringify(selectedLayer)) as LayerNode,
+    };
+    wrapperRef.current?.setPointerCapture(e.pointerId);
+  };
+
   const handlePointerMove = (e: React.PointerEvent) => {
     if (activeTool === 'eyedropper') {
       scheduleLoupeUpdate(e.clientX, e.clientY);
@@ -797,7 +997,61 @@ export const ArtboardCanvas: React.FC = () => {
       return;
     }
 
+    if (sess.kind === 'artboard') {
+      const deskRect = deskRef.current?.getBoundingClientRect();
+      const dx = deskRect ? (e.clientX - deskRect.left) / Math.max(0.01, viewport.zoom) : 0;
+      const dy = deskRect ? (e.clientY - deskRect.top) / Math.max(0.01, viewport.zoom) : 0;
+      setLiveArtboardDrag({
+        x: Math.min(sess.startArtX, dx),
+        y: Math.min(sess.startArtY, dy),
+        w: Math.abs(dx - sess.startArtX),
+        h: Math.abs(dy - sess.startArtY),
+      });
+      return;
+    }
+
     const pt = clientToArtboard(e.clientX, e.clientY);
+
+    if (sess.kind === 'gradient' && sess.origLayer?.fillGradient) {
+      const orig = sess.origLayer;
+      const cx = orig.x + orig.width / 2;
+      const cy = orig.y + orig.height / 2;
+      const dx = pt.x - cx;
+      const dy = pt.y - cy;
+      let deg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI);
+      if (sess.handle === 'start') deg += 180;
+      deg = ((deg % 360) + 360) % 360;
+      updateLayer(orig.id, { fillGradient: { ...orig.fillGradient!, angle: deg } }, false);
+      return;
+    }
+
+    if (sess.kind === 'marquee') {
+      const x = Math.min(sess.startArtX, pt.x);
+      const y = Math.min(sess.startArtY, pt.y);
+      const w = Math.abs(pt.x - sess.startArtX);
+      const h = Math.abs(pt.y - sess.startArtY);
+      setLiveMarquee({ x, y, w, h });
+      return;
+    }
+
+    if (sess.kind === 'moveMulti' && sess.origLayers) {
+      const dx = pt.x - sess.startArtX;
+      const dy = pt.y - sess.startArtY;
+      const patches: Record<string, Partial<LayerNode>> = {};
+      for (const ol of sess.origLayers) {
+        if (ol.type === 'path' && ol.points) {
+          patches[ol.id] = {
+            x: ol.x + dx,
+            y: ol.y + dy,
+            points: ol.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+          };
+        } else {
+          patches[ol.id] = { x: ol.x + dx, y: ol.y + dy };
+        }
+      }
+      batchUpdateLayers(patches);
+      return;
+    }
 
     if (sess.kind === 'draw' && sess.points) {
       const last = sess.points[sess.points.length - 1];
@@ -828,17 +1082,131 @@ export const ArtboardCanvas: React.FC = () => {
     const orig = sess.origLayer;
     if (!orig) return;
 
-    if (sess.kind === 'move') {
-      const dx = pt.x - sess.startArtX;
-      const dy = pt.y - sess.startArtY;
+    if (sess.kind === 'move' && doc) {
+      let dx = pt.x - sess.startArtX;
+      let dy = pt.y - sess.startArtY;
+      const curX = orig.x + dx;
+      const curY = orig.y + dy;
+      const curW = orig.width;
+      const curH = orig.height;
+
+      const thresh = 7 / Math.max(0.25, viewport.zoom);
+      const others = doc.layers.filter((l) => l.id !== orig.id && l.visible);
+      const refBoxes = [
+        { x: 0, y: 0, width: doc.width, height: doc.height },
+        ...others.map((l) => ({ x: l.x, y: l.y, width: l.width, height: l.height })),
+      ];
+
+      const vLines: { x: number; y1: number; y2: number }[] = [];
+      const hLines: { y: number; x1: number; x2: number }[] = [];
+      const gaps: { x1: number; y1: number; x2: number; y2: number; label: string }[] = [];
+
+      let snapDx = 0;
+      let snapDy = 0;
+      let bestVx = Infinity;
+      let bestHy = Infinity;
+
+      const curXs = [curX, curX + curW / 2, curX + curW];
+      const curYs = [curY, curY + curH / 2, curY + curH];
+
+      for (const b of refBoxes) {
+        const bXs = [b.x, b.x + b.width / 2, b.x + b.width];
+        const bYs = [b.y, b.y + b.height / 2, b.y + b.height];
+        for (const cx of curXs) {
+          for (const bx of bXs) {
+            const diff = Math.abs(cx - bx);
+            if (diff < thresh && diff < bestVx) {
+              bestVx = diff;
+              snapDx = bx - cx;
+            }
+          }
+        }
+        for (const cy of curYs) {
+          for (const by of bYs) {
+            const diff = Math.abs(cy - by);
+            if (diff < thresh && diff < bestHy) {
+              bestHy = diff;
+              snapDy = by - cy;
+            }
+          }
+        }
+      }
+
+      if (viewport.snapEnabled) {
+        if (bestVx < thresh) dx += snapDx;
+        if (bestHy < thresh) dy += snapDy;
+      }
+
+      const fx = orig.x + dx;
+      const fy = orig.y + dy;
+      const fRight = fx + curW;
+      const fBottom = fy + curH;
+      const fCx = fx + curW / 2;
+      const fCy = fy + curH / 2;
+
+      for (const b of refBoxes) {
+        const bRight = b.x + b.width;
+        const bBottom = b.y + b.height;
+        const bCx = b.x + b.width / 2;
+        const bCy = b.y + b.height / 2;
+        for (const x of [fx, fCx, fRight]) {
+          for (const bx of [b.x, bCx, bRight]) {
+            if (Math.abs(x - bx) < 1.5) {
+              vLines.push({ x: bx, y1: Math.min(fy, b.y) - 18, y2: Math.max(fBottom, bBottom) + 18 });
+            }
+          }
+        }
+        for (const y of [fy, fCy, fBottom]) {
+          for (const by of [b.y, bCy, bBottom]) {
+            if (Math.abs(y - by) < 1.5) {
+              hLines.push({ y: by, x1: Math.min(fx, b.x) - 18, x2: Math.max(fRight, bRight) + 18 });
+            }
+          }
+        }
+      }
+
+      // Compute nearest horizontal & vertical gaps between shapes (Figma/Affinity smart rulers!)
+      let nearestH: { x1: number; y1: number; x2: number; y2: number; dist: number } | null = null;
+      let nearestV: { x1: number; y1: number; x2: number; y2: number; dist: number } | null = null;
+      for (const o of others) {
+        const oR = o.x + o.width;
+        const oB = o.y + o.height;
+        const vOverlap = Math.min(fBottom, oB) - Math.max(fy, o.y);
+        if (vOverlap > 0) {
+          const midY = Math.max(fy, o.y) + vOverlap / 2;
+          if (fx > oR) {
+            const d = Math.round(fx - oR);
+            if (d > 2 && (!nearestH || d < nearestH.dist)) nearestH = { x1: oR, y1: midY, x2: fx, y2: midY, dist: d };
+          } else if (o.x > fRight) {
+            const d = Math.round(o.x - fRight);
+            if (d > 2 && (!nearestH || d < nearestH.dist)) nearestH = { x1: fRight, y1: midY, x2: o.x, y2: midY, dist: d };
+          }
+        }
+        const hOverlap = Math.min(fRight, oR) - Math.max(fx, o.x);
+        if (hOverlap > 0) {
+          const midX = Math.max(fx, o.x) + hOverlap / 2;
+          if (fy > oB) {
+            const d = Math.round(fy - oB);
+            if (d > 2 && (!nearestV || d < nearestV.dist)) nearestV = { x1: midX, y1: oB, x2: midX, y2: fy, dist: d };
+          } else if (o.y > fBottom) {
+            const d = Math.round(o.y - fBottom);
+            if (d > 2 && (!nearestV || d < nearestV.dist)) nearestV = { x1: midX, y1: fBottom, x2: midX, y2: o.y, dist: d };
+          }
+        }
+      }
+      if (nearestH) gaps.push({ x1: nearestH.x1, y1: nearestH.y1, x2: nearestH.x2, y2: nearestH.y2, label: `${nearestH.dist} px` });
+      if (nearestV) gaps.push({ x1: nearestV.x1, y1: nearestV.y1, x2: nearestV.x2, y2: nearestV.y2, label: `${nearestV.dist} px` });
+
+      setSmartGuides(vLines.length || hLines.length || gaps.length ? { vLines, hLines, gaps } : null);
+
       if (orig.type === 'path' && orig.points) {
         updateLayer(orig.id, {
-          x: orig.x + dx,
-          y: orig.y + dy,
+          x: fx,
+          y: fy,
           points: orig.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
         });
       } else {
-        updateLayer(orig.id, { x: orig.x + dx, y: orig.y + dy });
+        updateLayer(orig.id, { x: fx, y: fy });
       }
       return;
     }
@@ -907,6 +1275,7 @@ export const ArtboardCanvas: React.FC = () => {
     const sess = dragRef.current;
     if (!sess) return;
     dragRef.current = null;
+    if (smartGuides) setSmartGuides(null);
 
     if (sess.kind === 'draw' && sess.points && sess.points.length >= 2) {
       const buildStrokeNode = (pts: Point2D[], suffix = ''): LayerNode => {
@@ -932,11 +1301,12 @@ export const ArtboardCanvas: React.FC = () => {
           },
           fx: {
             ...DEFAULT_FX,
-            blurEnabled: brush.blur > 0 || mode === 'pixel',
-            blurRadius: brush.blur > 0 ? brush.blur : mode === 'pixel' ? 1.5 : 0,
+            // Pure crisp vector strokes across ALL modes (zero forced blur!) — blur only if user explicitly sets Softness > 0
+            blurEnabled: brush.blur > 0,
+            blurRadius: brush.blur > 0 ? brush.blur : 0,
             glowEnabled: brush.glow,
-            glowBlur: brush.glow ? 14 : 0,
-            glowColor: primaryColor === 'none' ? '#58EEFF' : primaryColor,
+            glowBlur: brush.glow ? 12 : 0,
+            glowColor: primaryColor === 'none' ? '#94FF9B' : primaryColor,
           },
           points: pts,
           closed: false,
@@ -980,7 +1350,55 @@ export const ArtboardCanvas: React.FC = () => {
       return;
     }
 
+    if (sess.kind === 'artboard') {
+      const box = liveArtboardDrag;
+      setLiveArtboardDrag(null);
+      if (box && box.w >= 80 && box.h >= 80) {
+        const curPos = computeBoardPositions(
+          doc.artboards && doc.artboards.length > 0
+            ? doc.artboards
+            : [{ id: `${doc.id}_ab1`, name: 'Artboard 1', width: doc.width, height: doc.height, colorSpace: doc.colorSpace, background: doc.background, layers: doc.layers }]
+        );
+        const minX = Math.min(...curPos.map((b) => b.gx));
+        const minY = Math.min(...curPos.map((b) => b.gy));
+        addArtboardPage({
+          width: Math.round(box.w),
+          height: Math.round(box.h),
+          background: '#ffffff',
+          colorSpace: doc.colorSpace,
+          posX: Math.round(minX + box.x),
+          posY: Math.round(minY + box.y),
+        });
+        setTool('move');
+      } else {
+        showToast('Drag a larger area (min 80×80 px) to create an Artboard');
+      }
+      return;
+    }
+
     if (sess.kind === 'shape' && liveShape && liveShape.w > 8 && liveShape.h > 8) {
+      if (activeTool === 'frame') {
+        const frameCount = doc.layers.filter((l) => l.name.startsWith('Frame')).length + 1;
+        addLayer(
+          {
+            id: uid('frm'),
+            name: `Frame ${frameCount}`,
+            type: 'rect',
+            visible: true, locked: false, opacity: 1, noise: 0, blendMode: 'normal', tagColor: '#38bdf8',
+            x: liveShape.x, y: liveShape.y, width: liveShape.w, height: liveShape.h, rotation: 0,
+            cornerRadius: 0,
+            fill: '#ffffff',
+            stroke: { ...DEFAULT_STROKE, color: '#94a3b8', width: 2 },
+            fx: { ...DEFAULT_FX },
+          },
+          `Add Frame ${frameCount}`,
+          true
+        );
+        setLiveShape(null);
+        setTool('move');
+        showToast(`Created Frame ${frameCount} (${Math.round(liveShape.w)}×${Math.round(liveShape.h)})`);
+        return;
+      }
       const t = activeTool as 'rect' | 'ellipse' | 'star';
       addLayer(
         {
@@ -1002,12 +1420,43 @@ export const ArtboardCanvas: React.FC = () => {
       return;
     }
 
+    if (sess.kind === 'marquee') {
+      const box = liveMarquee;
+      setLiveMarquee(null);
+      if (box && box.w > 6 && box.h > 6) {
+        const hitIds = doc.layers
+          .filter((l) => {
+            if (!l.visible || l.locked) return false;
+            const b = getLayerBounds(l);
+            return !(b.x + b.width < box.x || b.x > box.x + box.w || b.y + b.height < box.y || b.y > box.y + box.h);
+          })
+          .map((l) => l.id);
+        if (hitIds.length > 0) {
+          const nextIds = sess.marqueeAdditive ? Array.from(new Set([...selectedLayerIds, ...hitIds])) : hitIds;
+          setSelectedLayers(nextIds);
+          showToast(`Selected ${nextIds.length} ${nextIds.length === 1 ? 'layer' : 'layers'}`);
+        } else if (!sess.marqueeAdditive) {
+          setSelectedLayer(null);
+        }
+      }
+      return;
+    }
+
     setLiveFreehand(null);
     setLiveShape(null);
+    setLiveMarquee(null);
 
-    if (sess.kind === 'move' || sess.kind === 'resize' || sess.kind === 'rotate' || sess.kind === 'node') {
+    if (sess.kind === 'move' || sess.kind === 'moveMulti' || sess.kind === 'resize' || sess.kind === 'rotate' || sess.kind === 'node') {
       commitHistorySnapshot(
-        sess.kind === 'move' ? 'Move Layer' : sess.kind === 'resize' ? 'Resize Layer' : sess.kind === 'rotate' ? 'Rotate Layer' : 'Edit Node'
+        sess.kind === 'moveMulti'
+          ? `Move ${sess.origLayers?.length || 2} Layers`
+          : sess.kind === 'move'
+            ? 'Move Layer'
+            : sess.kind === 'resize'
+              ? 'Resize Layer'
+              : sess.kind === 'rotate'
+                ? 'Rotate Layer'
+                : 'Edit Node'
       );
     }
   };
@@ -1071,13 +1520,13 @@ export const ArtboardCanvas: React.FC = () => {
           {g.type === 'radial' ? (
             <radialGradient id={gradId} cx="50%" cy="50%" r="65%">
               {stops.map((st, idx) => (
-                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} />
+                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} stopOpacity={(st.opacity ?? 100) / 100} />
               ))}
             </radialGradient>
           ) : (
             <linearGradient id={gradId} x1={x1} y1={y1} x2={x2} y2={y2}>
               {stops.map((st, idx) => (
-                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} />
+                <stop key={idx} offset={`${st.offset}%`} stopColor={st.color} stopOpacity={(st.opacity ?? 100) / 100} />
               ))}
             </linearGradient>
           )}
@@ -1355,7 +1804,20 @@ export const ArtboardCanvas: React.FC = () => {
     return null;
   };
 
-  const bounds = selectedLayer && selectedLayer.type !== 'group' ? getLayerBounds(selectedLayer) : null;
+  const bounds = selectedLayerIds.length === 1 && selectedLayer && selectedLayer.type !== 'group' ? getLayerBounds(selectedLayer) : null;
+  const multiSelectedLayers = selectedLayerIds.length > 1
+    ? selectedLayerIds.map((id) => findLayerById(doc.layers, id)).filter((l): l is LayerNode => Boolean(l && l.visible))
+    : [];
+  const multiBounds = multiSelectedLayers.length > 1
+    ? (() => {
+        const bs = multiSelectedLayers.map((l) => getLayerBounds(l));
+        const minBx = Math.min(...bs.map((b) => b.x));
+        const minBy = Math.min(...bs.map((b) => b.y));
+        const maxBx = Math.max(...bs.map((b) => b.x + b.width));
+        const maxBy = Math.max(...bs.map((b) => b.y + b.height));
+        return { x: minBx, y: minBy, width: maxBx - minBx, height: maxBy - minBy };
+      })()
+    : null;
   const activeAbId = doc.activeArtboardId || doc.artboards?.[0]?.id || `${doc.id}_ab1`;
   const boards = (doc.artboards && doc.artboards.length > 0
     ? doc.artboards
@@ -1365,20 +1827,26 @@ export const ArtboardCanvas: React.FC = () => {
       ? { ...ab, width: doc.width, height: doc.height, background: doc.background, colorSpace: doc.colorSpace, layers: doc.layers }
       : ab
   );
-  const plusBtnScale = Math.min(2.6, Math.max(0.55, 0.9 / Math.max(0.15, viewport.zoom)));
+  const positioned = computeBoardPositions(boards);
+  const deskMinX = Math.min(...positioned.map((b) => b.gx));
+  const deskMinY = Math.min(...positioned.map((b) => b.gy));
+  const deskMaxX = Math.max(...positioned.map((b) => b.gx + b.width));
+  const deskMaxY = Math.max(...positioned.map((b) => b.gy + b.height));
+  const deskW = Math.max(200, deskMaxX - deskMinX);
+  const deskH = Math.max(200, deskMaxY - deskMinY);
+  const plusBtnScale = Math.min(2.2, Math.max(0.55, 0.88 / Math.max(0.15, viewport.zoom)));
+  const plusOffset = Math.max(58, Math.round(54 * plusBtnScale));
   const fitAllBoards = () => {
-    const totalW = boards.reduce((sum, b) => sum + b.width, 0) + Math.max(0, boards.length - 1) * 88;
-    const maxH = Math.max(...boards.map((b) => b.height));
-    const vw = typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 180) : 1024;
-    const vh = typeof window !== 'undefined' ? Math.max(280, window.innerHeight - 190) : 640;
-    const fitZ = Math.max(0.02, Math.min(1, Math.min(vw / Math.max(1, totalW), vh / Math.max(1, maxH))));
+    const vw = typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 200) : 1024;
+    const vh = typeof window !== 'undefined' ? Math.max(280, window.innerHeight - 210) : 640;
+    const fitZ = Math.max(0.02, Math.min(1, Math.min(vw / Math.max(1, deskW + 220), vh / Math.max(1, deskH + 220))));
     setViewport({ zoom: fitZ, panX: 0, panY: 0 });
   };
   const cursorCls = spaceDown || activeTool === 'hand'
     ? 'cursor-grab active:cursor-grabbing'
     : activeTool === 'zoom'
       ? 'cursor-zoom-in'
-      : activeTool === 'pen' || activeTool === 'brush' || activeTool === 'pencil' || activeTool === 'rect' || activeTool === 'ellipse' || activeTool === 'star' || activeTool === 'eyedropper'
+      : activeTool === 'artboard' || activeTool === 'frame' || activeTool === 'pen' || activeTool === 'brush' || activeTool === 'pencil' || activeTool === 'rect' || activeTool === 'ellipse' || activeTool === 'star' || activeTool === 'eyedropper'
         ? 'cursor-crosshair'
         : 'cursor-default';
 
@@ -1392,10 +1860,13 @@ export const ArtboardCanvas: React.FC = () => {
       onPointerLeave={() => { if (dropperLoupe) setDropperLoupe(null); }}
       className={`relative w-full h-full sym-canvas-bg overflow-hidden flex items-center justify-center touch-none ${cursorCls}`}
     >
-      {/* Scaled & Panned Multi-Artboard Desk (ALL Pages Side-by-Side like Affinity Studio!) */}
+      {/* Scaled & Panned 2D Multi-Artboard Desk (Right + adds right, Bottom + adds below!) */}
       <div
-        className="relative will-change-transform flex items-start gap-[88px]"
+        ref={deskRef}
+        className="relative will-change-transform shrink-0"
         style={{
+          width: deskW,
+          height: deskH,
           transform: `translate(${viewport.panX}px, ${viewport.panY}px) scale(${viewport.zoom})`,
         }}
       >
@@ -1415,13 +1886,22 @@ export const ArtboardCanvas: React.FC = () => {
           </defs>
         </svg>
 
-        {boards.map((board, bIdx) => {
+        {positioned.map((board, bIdx) => {
           const isActiveBoard = board.id === activeAbId;
-          const isLastBoard = bIdx === boards.length - 1;
           const prefix = `${board.id.replace(/[^a-zA-Z0-9_]/g, '')}_`;
+          const hasRightNeighbor = positioned.some(
+            (other) => other.id !== board.id && other.gx >= board.gx + board.width - 20 && other.gx <= board.gx + board.width + ARTBOARD_GAP_X + 60 && Math.abs(other.gy - board.gy) < Math.max(board.height, other.height) * 0.75
+          );
+          const hasBottomNeighbor = positioned.some(
+            (other) => other.id !== board.id && other.gy >= board.gy + board.height - 20 && other.gy <= board.gy + board.height + ARTBOARD_GAP_Y + 60 && Math.abs(other.gx - board.gx) < Math.max(board.width, other.width) * 0.75
+          );
 
           return (
-            <div key={board.id} className="relative shrink-0 group/ab">
+            <div
+              key={board.id}
+              className="absolute"
+              style={{ left: board.gx - deskMinX, top: board.gy - deskMinY, width: board.width, height: board.height }}
+            >
               {/* Clickable Artboard Title Header — tap to select & customize Size / BG Color / Name! */}
               <button
                 type="button"
@@ -1663,6 +2143,62 @@ export const ArtboardCanvas: React.FC = () => {
             </g>
           )}
 
+          {/* Multi-Selection Outlines + Combined Bounding Box */}
+          {multiBounds && activeTool === 'move' && (
+            <g data-sym-overlay="true" pointerEvents="none">
+              {multiSelectedLayers.map((ml) => {
+                const mb = getLayerBounds(ml);
+                return (
+                  <rect
+                    key={ml.id}
+                    x={mb.x}
+                    y={mb.y}
+                    width={mb.width}
+                    height={mb.height}
+                    fill="rgba(88,238,255,0.06)"
+                    stroke="#58EEFF"
+                    strokeWidth={1.5 / Math.max(0.2, viewport.zoom)}
+                    strokeDasharray={`${5 / Math.max(0.2, viewport.zoom)} ${4 / Math.max(0.2, viewport.zoom)}`}
+                  />
+                );
+              })}
+              <rect
+                x={multiBounds.x}
+                y={multiBounds.y}
+                width={multiBounds.width}
+                height={multiBounds.height}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth={2 / Math.max(0.2, viewport.zoom)}
+              />
+              <text
+                x={multiBounds.x}
+                y={multiBounds.y - 10 / Math.max(0.25, viewport.zoom)}
+                fill="#0284c7"
+                fontSize={13 / Math.max(0.25, viewport.zoom)}
+                fontWeight="600"
+              >
+                {multiSelectedLayers.length} selected
+              </text>
+            </g>
+          )}
+
+          {/* Rubber-Band Marquee Box Selection Preview */}
+          {liveMarquee && liveMarquee.w > 2 && (
+            <rect
+              data-sym-overlay="true"
+              x={liveMarquee.x}
+              y={liveMarquee.y}
+              width={liveMarquee.w}
+              height={liveMarquee.h}
+              fill="rgba(88, 238, 255, 0.16)"
+              stroke="#58EEFF"
+              strokeWidth={2 / Math.max(0.2, viewport.zoom)}
+              strokeDasharray={`${6 / Math.max(0.2, viewport.zoom)} ${4 / Math.max(0.2, viewport.zoom)}`}
+              pointerEvents="none"
+            />
+          )}
+
           {/* Transform Bounding Box + Handles */}
           {selectedLayer && bounds && activeTool === 'move' && (
             <g data-sym-overlay="true" transform={getLayerTransform(selectedLayer) || undefined}>
@@ -1726,6 +2262,64 @@ export const ArtboardCanvas: React.FC = () => {
             </g>
           )}
 
+          {/* Affinity iPad Interactive Linear Gradient Handle Line */}
+          {selectedLayer && selectedLayer.fillGradient && activeTool === 'gradient' && (() => {
+            const g = selectedLayer.fillGradient;
+            const cx = selectedLayer.x + selectedLayer.width / 2;
+            const cy = selectedLayer.y + selectedLayer.height / 2;
+            const r = Math.min(selectedLayer.width, selectedLayer.height) * 0.44;
+            const rad = (g.angle * Math.PI) / 180;
+            const x1 = cx - Math.cos(rad) * r;
+            const y1 = cy - Math.sin(rad) * r;
+            const x2 = cx + Math.cos(rad) * r;
+            const y2 = cy + Math.sin(rad) * r;
+            const inv = 1 / Math.max(0.3, viewport.zoom);
+            return (
+              <g>
+                <line
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke="#ffffff"
+                  strokeWidth={4 * inv}
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
+                <line
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke="#1a1a1a"
+                  strokeWidth={1.8 * inv}
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
+                <circle
+                  cx={x1}
+                  cy={y1}
+                  r={10 * inv}
+                  fill={g.from}
+                  stroke="#ffffff"
+                  strokeWidth={2.5 * inv}
+                  className="cursor-grab active:cursor-grabbing"
+                  onPointerDown={(e) => handleGradientPointerDown(e, 'start')}
+                />
+                <circle
+                  cx={x2}
+                  cy={y2}
+                  r={10 * inv}
+                  fill={g.to}
+                  stroke="#ffffff"
+                  strokeWidth={2.5 * inv}
+                  className="cursor-grab active:cursor-grabbing"
+                  onPointerDown={(e) => handleGradientPointerDown(e, 'end')}
+                />
+              </g>
+            );
+          })()}
+
           {/* Node Tool Editable Anchor Points */}
           {selectedLayer && selectedLayer.type === 'path' && selectedLayer.points && activeTool === 'node' && (
             <g>
@@ -1744,6 +2338,51 @@ export const ArtboardCanvas: React.FC = () => {
               ))}
             </g>
           )}
+
+          {/* Figma & Affinity Studio Smart Ruler Alignment Guides + Between-Shape Gap Badges */}
+          {smartGuides && (() => {
+            const inv = 1 / Math.max(0.25, viewport.zoom);
+            const sw = 1.5 * inv;
+            const tick = 5 * inv;
+            const fs = 11 * inv;
+            return (
+              <g pointerEvents="none">
+                {smartGuides.vLines.map((l, idx) => (
+                  <line key={`vg_${idx}`} x1={l.x} y1={l.y1} x2={l.x} y2={l.y2} stroke="#FF3B6B" strokeWidth={sw} strokeDasharray={`${5 * inv} ${3 * inv}`} />
+                ))}
+                {smartGuides.hLines.map((l, idx) => (
+                  <line key={`hg_${idx}`} x1={l.x1} y1={l.y} x2={l.x2} y2={l.y} stroke="#FF3B6B" strokeWidth={sw} strokeDasharray={`${5 * inv} ${3 * inv}`} />
+                ))}
+                {smartGuides.gaps.map((g, idx) => {
+                  const mx = (g.x1 + g.x2) / 2;
+                  const my = (g.y1 + g.y2) / 2;
+                  const isHoriz = Math.abs(g.y2 - g.y1) < 1;
+                  const pw = (g.label.length * 6.5 + 12) * inv;
+                  const ph = 18 * inv;
+                  return (
+                    <g key={`gap_${idx}`}>
+                      <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} stroke="#FF3B6B" strokeWidth={sw} />
+                      {isHoriz ? (
+                        <>
+                          <line x1={g.x1} y1={g.y1 - tick} x2={g.x1} y2={g.y1 + tick} stroke="#FF3B6B" strokeWidth={sw} />
+                          <line x1={g.x2} y1={g.y2 - tick} x2={g.x2} y2={g.y2 + tick} stroke="#FF3B6B" strokeWidth={sw} />
+                        </>
+                      ) : (
+                        <>
+                          <line x1={g.x1 - tick} y1={g.y1} x2={g.x1 + tick} y2={g.y1} stroke="#FF3B6B" strokeWidth={sw} />
+                          <line x1={g.x2 - tick} y1={g.y2} x2={g.x2 + tick} y2={g.y2} stroke="#FF3B6B" strokeWidth={sw} />
+                        </>
+                      )}
+                      <rect x={mx - pw / 2} y={my - ph / 2} width={pw} height={ph} rx={ph / 2} fill="#FF3B6B" />
+                      <text x={mx} y={my + 3.8 * inv} textAnchor="middle" fill="#ffffff" fontSize={fs} fontWeight="700">
+                        {g.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })()}
 
           {/* Measure / Ruler Tool Live Distance Line */}
           {measurePts && (
@@ -1802,46 +2441,55 @@ export const ArtboardCanvas: React.FC = () => {
                 </div>
               )}
 
-              {/* Floating Mint + Button BELOW Each Artboard (matches user sketch!) */}
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  addArtboardPage({
-                    name: `Artboard ${boards.length + 1}`,
-                    width: board.width,
-                    height: board.height,
-                    background: board.background,
-                    colorSpace: board.colorSpace,
-                    insertAfterId: board.id,
-                  });
-                }}
-                title="Add new Artboard below / after this page"
-                className="absolute -bottom-16 left-1/2 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
-                style={{ transform: `translateX(-50%) scale(${plusBtnScale})` }}
-              >
-                +
-              </button>
-
-              {/* Floating Mint + Button on RIGHT Edge of Last Artboard (matches user sketch!) */}
-              {isLastBoard && (
+              {/* Floating Mint + Button BELOW Each Artboard (adds new Artboard directly BELOW!) */}
+              {!hasBottomNeighbor && (
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
                     addArtboardPage({
-                      name: `Artboard ${boards.length + 1}`,
                       width: board.width,
                       height: board.height,
                       background: board.background,
                       colorSpace: board.colorSpace,
+                      placement: 'bottom',
+                      anchorId: board.id,
+                    });
+                  }}
+                  title="Add new Artboard below this page"
+                  className="absolute left-1/2 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
+                  style={{
+                    top: board.height + plusOffset,
+                    transform: `translate(-50%, -50%) scale(${plusBtnScale})`,
+                  }}
+                >
+                  +
+                </button>
+              )}
+
+              {/* Floating Mint + Button on RIGHT Edge (adds new Artboard directly to the RIGHT!) */}
+              {!hasRightNeighbor && (
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addArtboardPage({
+                      width: board.width,
+                      height: board.height,
+                      background: board.background,
+                      colorSpace: board.colorSpace,
+                      placement: 'right',
+                      anchorId: board.id,
                     });
                   }}
                   title="Add new Artboard to the right"
-                  className="absolute top-1/2 -right-16 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
-                  style={{ transform: `translateY(-50%) scale(${plusBtnScale})` }}
+                  className="absolute top-1/2 w-12 h-12 rounded-full bg-[#58EEFF] text-[#06141a] flex items-center justify-center text-[26px] font-medium leading-none shadow-[0_6px_18px_var(--sym-primary-glow)] hover:scale-110 active:scale-95 transition"
+                  style={{
+                    left: board.width + plusOffset,
+                    transform: `translate(-50%, -50%) scale(${plusBtnScale})`,
+                  }}
                 >
                   +
                 </button>
@@ -1849,6 +2497,26 @@ export const ArtboardCanvas: React.FC = () => {
             </div>
           );
         })}
+
+        {/* Live Custom Artboard Drag-to-Create Preview */}
+        {liveArtboardDrag && liveArtboardDrag.w > 6 && (
+          <div
+            className="absolute pointer-events-none border-2 border-dashed border-[#58EEFF] bg-[#58EEFF]/15 rounded-[2px] flex items-center justify-center z-40"
+            style={{
+              left: liveArtboardDrag.x,
+              top: liveArtboardDrag.y,
+              width: liveArtboardDrag.w,
+              height: liveArtboardDrag.h,
+            }}
+          >
+            <span
+              className="px-2.5 py-1 rounded-full bg-[#06141a]/85 text-[#94FF9B] font-mono text-[13px] whitespace-nowrap"
+              style={{ transform: `scale(${Math.min(2.2, Math.max(0.6, 0.9 / Math.max(0.15, viewport.zoom)))})` }}
+            >
+              Artboard · {Math.round(liveArtboardDrag.w)} × {Math.round(liveArtboardDrag.h)}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Pen Tool Completion Floating Pill */}
@@ -1920,50 +2588,6 @@ export const ArtboardCanvas: React.FC = () => {
           <span className="sym-dock px-2.5 py-0.5 rounded-full text-[10px] font-medium text-[#58EEFF] -mt-2">
             {pressRing.label}
           </span>
-        </div>
-      )}
-
-      {/* Live Multi-Artboard Switcher Strip (shows whenever file has 1+ artboards so adding PPT slides / extra boards is 1 tap!) */}
-      {!fullscreenUi && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-160px)] sym-dock h-8 px-1 rounded-full flex items-center gap-0.5 overflow-x-auto sym-scroll animate-sym-pop"
-        >
-          {(doc.artboards && doc.artboards.length > 0
-            ? doc.artboards
-            : [{ id: `${doc.id}_ab1`, name: 'Artboard 1', width: doc.width, height: doc.height, colorSpace: doc.colorSpace, background: doc.background, layers: doc.layers }]
-          ).map((ab, idx) => {
-            const active = ab.id === (doc.activeArtboardId || `${doc.id}_ab1`);
-            return (
-              <button
-                key={ab.id}
-                onClick={(e) => { e.stopPropagation(); switchArtboardPage(ab.id); }}
-                className={`h-6 px-2.5 rounded-full text-[10px] font-medium flex items-center gap-1 whitespace-nowrap shrink-0 transition ${
-                  active ? 'bg-[#58EEFF] text-white' : 'text-[#8b95a5] hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <span>{ab.name || `Board ${idx + 1}`}</span>
-                <span className="text-[8.5px] font-mono opacity-75">{ab.colorSpace}</span>
-              </button>
-            );
-          })}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              const count = doc.artboards?.length || 1;
-              addArtboardPage({
-                name: `Artboard ${count + 1}`,
-                width: doc.width,
-                height: doc.height,
-                background: doc.background,
-                colorSpace: doc.colorSpace,
-              });
-            }}
-            title="Add New Artboard / Slide in this file"
-            className="w-6 h-6 rounded-full bg-white/[0.12] hover:bg-[#58EEFF] hover:!text-white flex items-center justify-center shrink-0 text-[13px] font-medium transition"
-          >
-            +
-          </button>
         </div>
       )}
 

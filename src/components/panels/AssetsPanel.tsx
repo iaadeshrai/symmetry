@@ -3,17 +3,74 @@ import { Sparkles, Star, Type, Circle, Square, QrCode, Upload } from '../icons';
 import QRCode from 'qrcode';
 import { DEFAULT_FX, DEFAULT_STROKE, type LayerNode } from '../../types/symmetry';
 import { useSymmetryStore } from '../../state/useSymmetryStore';
+import { ColorWheelButton } from './ColorWheelButton';
 import { uid } from '../../state/sampleData';
 
-const ICON_PACK_LIBRARY: { name: string; pack: 'Lucide' | 'FA'; path: string; fill?: boolean }[] = [
-  { name: 'Heart', pack: 'FA', path: 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z', fill: true },
-  { name: 'Bolt', pack: 'FA', path: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', fill: true },
-  { name: 'Home', pack: 'Lucide', path: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { name: 'Check', pack: 'Lucide', path: 'M20 6L9 17l-5-5' },
-  { name: 'Send', pack: 'Lucide', path: 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z' },
-  { name: 'Shield', pack: 'FA', path: 'M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z', fill: true },
-  { name: 'Camera', pack: 'Lucide', path: 'M4 8h3l2-2h6l2 2h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
-  { name: 'Globe', pack: 'Lucide', path: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20' },
+const ICON_PACK_LIBRARY: { name: string; pack: 'UI' | 'Media' | 'Arrow' | 'Badge'; path: string; fill?: boolean }[] = [
+  // UI (8)
+  { name: 'Home', pack: 'UI', path: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { name: 'Check', pack: 'UI', path: 'M20 6L9 17l-5-5' },
+  { name: 'Search', pack: 'UI', path: 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm10 18l-4.35-4.35' },
+  { name: 'Bell', pack: 'UI', path: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9zm-4.27 13a2 2 0 0 1-3.46 0' },
+  { name: 'Lock', pack: 'UI', path: 'M5 11h14v10H5zM7 11V7a5 5 0 0 1 10 0v4' },
+  { name: 'Globe', pack: 'UI', path: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20' },
+  { name: 'Send', pack: 'UI', path: 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z' },
+  { name: 'Bookmark', pack: 'UI', path: 'M6 3h12v18l-6-4-6 4V3z', fill: true },
+
+  // Media (6)
+  { name: 'Camera', pack: 'Media', path: 'M4 8h3l2-2h6l2 2h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
+  { name: 'Play', pack: 'Media', path: 'M6 4l14 8-14 8V4z', fill: true },
+  { name: 'Music', pack: 'Media', path: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' },
+  { name: 'Mic', pack: 'Media', path: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3' },
+  { name: 'Share', pack: 'Media', path: 'M4 12v8h16v-8M16 6l-4-4-4 4M12 2v13' },
+  { name: 'Cloud', pack: 'Media', path: 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z' },
+
+  // Badge / Brand (6)
+  { name: 'Heart', pack: 'Badge', path: 'M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z', fill: true },
+  { name: 'Bolt', pack: 'Badge', path: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z', fill: true },
+  { name: 'Shield', pack: 'Badge', path: 'M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z', fill: true },
+  { name: 'Star', pack: 'Badge', path: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z', fill: true },
+  { name: 'Crown', pack: 'Badge', path: 'M2 7l5 5 5-7 5 7 5-5-2 12H4L2 7z', fill: true },
+  { name: 'Award', pack: 'Badge', path: 'M12 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-4 11l-1 9 5-3 5 3-1-9' },
+
+  // Arrows (4)
+  { name: 'Arrow R', pack: 'Arrow', path: 'M5 12h14M13 6l6 6-6 6' },
+  { name: 'Arrow L', pack: 'Arrow', path: 'M19 12H5M11 18l-6-6 6-6' },
+  { name: 'Arrow U', pack: 'Arrow', path: 'M12 19V5M6 11l6-6 6 6' },
+  { name: 'Refresh', pack: 'Arrow', path: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6' },
+];
+
+const VECTOR_TEXTURES: { id: string; name: string; svg: (ink: string) => string }[] = [
+  {
+    id: 'dots',
+    name: 'Dot Grid',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="3.5" fill="${ink}"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
+  {
+    id: 'hatch',
+    name: 'Diagonal Hatch',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="28" stroke="${ink}" stroke-width="2.5"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
+  {
+    id: 'cross',
+    name: 'Cross Hatch',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0L32 32M32 0L0 32" stroke="${ink}" stroke-width="1.8"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
+  {
+    id: 'grid',
+    name: 'Graph Paper',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="${ink}" stroke-width="1.6"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
+  {
+    id: 'wave',
+    name: 'Wave Lines',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="80" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 Q20 0 40 20 T80 20" fill="none" stroke="${ink}" stroke-width="2.5"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
+  {
+    id: 'rings',
+    name: 'Iso Rings',
+    svg: (ink) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><defs><pattern id="pt" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="30" cy="30" r="22" fill="none" stroke="${ink}" stroke-width="1.8"/><circle cx="30" cy="30" r="10" fill="none" stroke="${ink}" stroke-width="1.8"/></pattern></defs><rect width="800" height="800" fill="url(#pt)"/></svg>`,
+  },
 ];
 
 export const AssetsPanel: React.FC = () => {
@@ -238,7 +295,60 @@ export const AssetsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* v3.0 Drag-and-Drop SVG + Lucide / FontAwesome Icon Importer */}
+      {/* FREE Lossless Vector Textures & Patterns (100% scalable SVG!) */}
+      <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold">
+          <span>Free Vector Textures (SVG)</span>
+          <span className="opacity-55 font-mono">6</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {VECTOR_TEXTURES.map((tex) => (
+            <button
+              key={tex.id}
+              type="button"
+              onClick={() => {
+                const svg = tex.svg('#0f172a');
+                const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+                addLayer(
+                  {
+                    id: uid('tex'),
+                    name: `Texture: ${tex.name}`,
+                    type: 'pixel',
+                    visible: true,
+                    locked: false,
+                    opacity: 0.25,
+                    noise: 0,
+                    blendMode: 'multiply',
+                    tagColor: '#4ade80',
+                    x: 0,
+                    y: 0,
+                    width: doc.width,
+                    height: doc.height,
+                    rotation: 0,
+                    fill: 'none',
+                    stroke: { ...DEFAULT_STROKE, width: 0, color: 'none' },
+                    fx: { ...DEFAULT_FX },
+                    imageData: dataUrl,
+                  },
+                  `Texture: ${tex.name}`,
+                  true
+                );
+                showToast(`Added vector texture: ${tex.name}`);
+              }}
+              className="sym-brush-card rounded-xl p-1.5 flex flex-col items-center gap-1 transition active:scale-95"
+            >
+              <img
+                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(tex.svg('#0f172a'))}`}
+                alt={tex.name}
+                className="w-full h-9 rounded-md object-cover bg-white/80"
+              />
+              <span className="text-[8.5px] font-medium truncate w-full text-center">{tex.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* v3.0 Drag-and-Drop SVG + 24 Free Vector Icons */}
       <div className="sym-subcard rounded-2xl p-2.5 space-y-2">
         <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#58EEFF]">
           <span>Icon Importer (SVG / Lucide / FA)</span>
@@ -293,14 +403,14 @@ export const AssetsPanel: React.FC = () => {
           className="w-full h-8 px-2.5 rounded-lg bg-black/35 border border-white/10 text-[11px] text-white outline-none focus:border-[#58EEFF]"
         />
         <div className="grid grid-cols-2 gap-2 text-[10px] text-[#9aa5b5]">
-          <label className="flex items-center justify-between px-2 h-7 rounded-lg bg-white/[0.05]">
+          <div className="flex items-center justify-between px-2 h-7 rounded-lg bg-white/[0.05]">
             <span>Dark</span>
-            <input type="color" value={qrFg} onChange={(e) => setQrFg(e.target.value)} className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer" />
-          </label>
-          <label className="flex items-center justify-between px-2 h-7 rounded-lg bg-white/[0.05]">
+            <ColorWheelButton value={qrFg} onChange={setQrFg} title="QR Foreground Color" className="w-5 h-5 rounded-full border border-white/25 cursor-pointer" />
+          </div>
+          <div className="flex items-center justify-between px-2 h-7 rounded-lg bg-white/[0.05]">
             <span>Light</span>
-            <input type="color" value={qrBg} onChange={(e) => setQrBg(e.target.value)} className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer" />
-          </label>
+            <ColorWheelButton value={qrBg} onChange={setQrBg} title="QR Background Color" className="w-5 h-5 rounded-full border border-white/25 cursor-pointer" />
+          </div>
         </div>
         <div className="flex items-center gap-2 text-[10px]">
           <span className="text-[#8b95a5] w-12">Margin</span>

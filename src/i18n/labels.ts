@@ -11,11 +11,13 @@ export interface UiLabels {
   help: string;
   profile: string;
   modes: {
-    create: string;
+    sketch: string;
     vector: string;
     pixel: string;
-    typography: string;
+    retouch: string;
     layout: string;
+    create: string;
+    typography: string;
     slice: string;
   };
   panels: {
@@ -68,11 +70,13 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
     help: 'Help',
     profile: 'Account & Billing',
     modes: {
-      create: 'Create',
+      sketch: 'Sketching',
       vector: 'Vector',
-      pixel: 'Pixel',
-      typography: 'Type',
+      pixel: 'Pixel View',
+      retouch: 'Retouching',
       layout: 'Layout',
+      create: 'Create',
+      typography: 'Type',
       slice: 'Slice',
     },
     panels: {
@@ -123,11 +127,13 @@ export const UI_LABELS: Record<LanguageMode, UiLabels> = {
     help: 'सहायता',
     profile: 'खाता और बिलिंग',
     modes: {
-      create: 'क्रिएट',
+      sketch: 'स्केचिंग',
       vector: 'वेक्टर',
-      pixel: 'पिक्सेल',
-      typography: 'टाइप',
+      pixel: 'पिक्सेल व्यू',
+      retouch: 'रीटचिंग',
       layout: 'लेआउट',
+      create: 'क्रिएट',
+      typography: 'टाइप',
       slice: 'स्लाइस',
     },
     panels: {

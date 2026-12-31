@@ -1,6 +1,7 @@
 ﻿import React from 'react';
 import { RotateCcw } from '../icons';
 import { findLayerById, useSymmetryStore } from '../../state/useSymmetryStore';
+import { ColorWheelButton } from './ColorWheelButton';
 
 export const FxPanel: React.FC = () => {
   const { docs, activeDocId, selectedLayerId, updateLayer } = useSymmetryStore();
@@ -41,6 +42,80 @@ export const FxPanel: React.FC = () => {
 
   return (
     <div className="space-y-3">
+      {/* Affinity iPad Video (lLqNJ7Tx-ZI): 1-Tap Sticker / Badge Outline */}
+      <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold">Sticker Outline</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                updateLayer(layer.id, {
+                  stroke: {
+                    ...layer.stroke,
+                    color: '#FFFFFF',
+                    width: Math.max(10, layer.stroke.width || 12),
+                    join: 'round',
+                    cap: 'round',
+                  },
+                  fx: {
+                    ...layer.fx,
+                    shadowEnabled: true,
+                    shadowX: 0,
+                    shadowY: 8,
+                    shadowBlur: 18,
+                  },
+                });
+              }}
+              className="h-6 px-2.5 rounded-full sym-brush-active text-[10px] font-semibold transition active:scale-95"
+            >
+              + Badge
+            </button>
+            {layer.stroke.width > 0 && (
+              <button
+                type="button"
+                onClick={() => updateLayer(layer.id, { stroke: { ...layer.stroke, color: 'none', width: 0 } })}
+                className="h-6 px-2 rounded-full sym-brush-cat text-[10px] transition"
+              >
+                Off
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-[10.5px]">
+          <ColorWheelButton
+            value={layer.stroke.color === 'none' ? '#FFFFFF' : layer.stroke.color}
+            onChange={(hex) =>
+              updateLayer(layer.id, {
+                stroke: { ...layer.stroke, color: hex, width: Math.max(4, layer.stroke.width || 10), join: 'round', cap: 'round' },
+              })
+            }
+            title="Sticker Outline Color"
+            className="w-6 h-6 rounded-full border border-black/20 shrink-0 cursor-pointer"
+          />
+          <input
+            type="range"
+            min={0}
+            max={40}
+            value={Math.round(layer.stroke.width || 0)}
+            onChange={(e) => {
+              const w = Number(e.target.value);
+              updateLayer(layer.id, {
+                stroke: {
+                  ...layer.stroke,
+                  color: w === 0 ? 'none' : (layer.stroke.color === 'none' ? '#FFFFFF' : layer.stroke.color),
+                  width: w,
+                  join: 'round',
+                  cap: 'round',
+                },
+              });
+            }}
+            className="sym-slider flex-1"
+          />
+          <span className="font-mono w-9 text-right">{Math.round(layer.stroke.width || 0)}px</span>
+        </div>
+      </div>
+
       {/* Drop Shadow with Live Angle Dial + X / Y (- / +) + Distance + Blur */}
       <div className="sym-subcard rounded-2xl p-3 space-y-2.5">
         <div className="flex items-center justify-between">
@@ -49,15 +124,17 @@ export const FxPanel: React.FC = () => {
               type="checkbox"
               checked={layer.fx.shadowEnabled}
               onChange={(e) => updateFx({ shadowEnabled: e.target.checked })}
-              className="accent-[#58EEFF] w-4 h-4"
+              style={{ accentColor: 'var(--sym-primary)' }}
+              className="w-4 h-4"
             />
-            <span className="text-xs font-medium text-white">Drop Shadow</span>
+            <span className="text-xs font-medium">Drop Shadow</span>
           </label>
           {layer.fx.shadowEnabled && (
             <button
               onClick={() => updateFx({ shadowX: 0, shadowY: 8, shadowBlur: 18 })}
               title="Reset Shadow"
-              className="text-[10px] text-[#58EEFF] hover:opacity-80 flex items-center gap-1"
+              className="text-[10px] hover:opacity-80 flex items-center gap-1"
+              style={{ color: 'var(--sym-primary)' }}
             >
               <RotateCcw className="w-3 h-3" /> Reset
             </button>
@@ -81,8 +158,8 @@ export const FxPanel: React.FC = () => {
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
                 <span
-                  className="absolute left-1/2 top-1/2 h-[2.5px] w-[22px] origin-left rounded-full bg-[#58EEFF] pointer-events-none"
-                  style={{ transform: `translateY(-50%) rotate(${angleDeg}deg)` }}
+                  className="absolute left-1/2 top-1/2 h-[2.5px] w-[22px] origin-left rounded-full pointer-events-none"
+                  style={{ backgroundColor: 'var(--sym-primary)', transform: `translateY(-50%) rotate(${angleDeg}deg)` }}
                 />
               </div>
 
@@ -179,11 +256,12 @@ export const FxPanel: React.FC = () => {
                     style={{ backgroundColor: c }}
                   />
                 ))}
-                <input
-                  type="color"
+                <ColorWheelButton
                   value={layer.fx.shadowColor.startsWith('#') ? layer.fx.shadowColor : '#000000'}
-                  onChange={(e) => updateFx({ shadowColor: e.target.value })}
-                  className="w-5 h-5 rounded-full bg-transparent border-0 cursor-pointer"
+                  onChange={(hex) => updateFx({ shadowColor: hex })}
+                  rainbow
+                  title="Pick Shadow Color"
+                  className="w-5 h-5 rounded-full border border-white/30 cursor-pointer shrink-0"
                 />
               </div>
             </div>

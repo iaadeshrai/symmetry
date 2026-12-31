@@ -159,10 +159,12 @@ export function serializeDocToSvg(doc: ArtboardDoc): string {
     if (node.fillGradient) {
       const g = node.fillGradient;
       const fgid = `fg_${node.id}`;
-      const stops = (g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0 }, { color: g.to, offset: 100 }])
+      const stops: { color: string; offset: number; opacity?: number }[] = (g.stops && g.stops.length >= 2 ? g.stops : [{ color: g.from, offset: 0, opacity: 100 }, { color: g.to, offset: 100, opacity: 100 }])
         .slice()
         .sort((a, b) => a.offset - b.offset);
-      const stopsXml = stops.map((s) => `<stop offset="${s.offset}%" stop-color="${s.color}"/>`).join('');
+      const stopsXml = stops
+        .map((s) => `<stop offset="${s.offset}%" stop-color="${s.color}" stop-opacity="${((s.opacity ?? 100) / 100).toFixed(2)}"/>`)
+        .join('');
       if (g.type === 'radial') {
         defs.push(`<radialGradient id="${fgid}" cx="50%" cy="50%" r="65%">${stopsXml}</radialGradient>`);
       } else {

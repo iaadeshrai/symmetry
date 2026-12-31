@@ -121,6 +121,28 @@ function savePantones(list: GlobalPantone[]) {
   try { localStorage.setItem(PANTONE_KEY, JSON.stringify(list)); } catch { /* ignore */ }
 }
 
+export const ARTBOARD_GAP_X = 150;
+export const ARTBOARD_GAP_Y = 170;
+
+export type PositionedArtboard = ArtboardPage & { gx: number; gy: number };
+
+export function computeBoardPositions(boards: ArtboardPage[]): PositionedArtboard[] {
+  let cursorX = 0;
+  return boards.map((b) => {
+    const gx = typeof b.posX === 'number' ? b.posX : cursorX;
+    const gy = typeof b.posY === 'number' ? b.posY : 0;
+    cursorX = Math.max(cursorX, gx + b.width + ARTBOARD_GAP_X);
+    return { ...b, gx, gy };
+  });
+}
+
+export function getNextArtboardName(boards: ArtboardPage[]): string {
+  const used = new Set(boards.map((b) => b.name.trim().toLowerCase()));
+  let n = 1;
+  while (used.has(`artboard ${n}`)) n += 1;
+  return `Artboard ${n}`;
+}
+
 function ensureDocArtboards(doc: ArtboardDoc): { artboards: ArtboardPage[]; activeArtboardId: string } {
   if (doc.artboards && doc.artboards.length > 0) {
     const activeId = doc.activeArtboardId && doc.artboards.some((a) => a.id === doc.activeArtboardId)
@@ -209,6 +231,8 @@ function saveCustomFonts(fonts: CustomFont[]) {
 
 function applyGlassToRoot(g: GlassSettings) {
   const root = document.documentElement;
+  const isGlass = g.enabled !== false;
+  root.dataset.uiStyle = isGlass ? 'glass' : 'flat';
   const rad = ((g.lightAngle + 90) * Math.PI) / 180;
   const dx = Math.cos(rad);
   const dy = Math.sin(rad);
@@ -232,8 +256,14 @@ function applyGlassToRoot(g: GlassSettings) {
   root.style.setProperty('--sym-glass-splay', `rgba(255, 255, 255, ${splayAlpha})`);
   root.style.setProperty('--sym-glass-disp-cool', `rgba(88, 238, 255, ${dispAlpha})`);
   root.style.setProperty('--sym-glass-disp-warm', `rgba(255, 130, 95, ${(Number(dispAlpha) * 0.7).toFixed(3)})`);
-  root.style.setProperty('--sym-glass-filter-dock', `blur(${blur}) saturate(${sat}%) brightness(${bri}) contrast(${con})`);
-  root.style.setProperty('--sym-glass-filter', `blur(${blur}) saturate(${sat}%) brightness(${bri}) contrast(${con})`);
+  root.style.setProperty(
+    '--sym-glass-filter-dock',
+    isGlass ? `blur(${blur}) saturate(${sat}%) brightness(${bri}) contrast(${con})` : 'none'
+  );
+  root.style.setProperty(
+    '--sym-glass-filter',
+    isGlass ? `blur(${blur}) saturate(${sat}%) brightness(${bri}) contrast(${con})` : 'none'
+  );
   root.style.setProperty('--sym-stroke-w', `${g.stroke}px`);
 }
 
@@ -451,6 +481,7 @@ interface SymmetryState {
   insertMode: InsertMode;
   symmetryGuide: SymmetryGuide;
   selectedLayerId: string | null;
+  selectedLayerIds: string[];
   activeColorTarget: 'fill' | 'stroke';
   primaryColor: string;
   strokeColor: string;
@@ -478,7 +509,7 @@ interface SymmetryState {
   newDocOpen: boolean;
   exportModalOpen: boolean;
   pendingImport: ImportJob | null;
-  confirmDelete: { kind: 'layer' | 'artboard'; id: string; name: string } | null;
+  confirmDelete: { kind: 'layer' | 'layers' | 'artboard'; id: string; ids?: string[]; name: string } | null;
   exportSlices: ExportSlice[];
   toast: string | null;
 
@@ -505,13 +536,16 @@ interface SymmetryState {
   resetGlass: () => void;
   resizeArtboard: (width: number, height: number) => void;
   setDocColorSpace: (cs: 'RGB' | 'CMYK') => void;
-  addArtboardPage: (opts: { name: string; width: number; height: number; background: string; colorSpace: 'RGB' | 'CMYK'; insertAfterId?: string }) => void;
+  addArtboardPage: (opts: { name?: string; width: number; height: number; background: string; colorSpace: 'RGB' | 'CMYK'; insertAfterId?: string; placement?: 'right' | 'bottom'; anchorId?: string; posX?: number; posY?: number }) => void;
   updateArtboardPageMeta: (pageId: string, patch: Partial<Pick<ArtboardPage, 'name' | 'width' | 'height' | 'background' | 'colorSpace'>>) => void;
-  selectLayerOnArtboard: (artboardId: string, layerId: string | null) => void;
+  moveArtboardOrder: (pageId: string, dir: 'up' | 'down') => void;
+  reorderArtboard: (fromId: string, toId: string) => void;
+  selectLayerOnArtboard: (artboardId: string, layerId: string | null, additive?: boolean) => void;
   duplicateActiveArtboardPage: () => void;
   switchArtboardPage: (pageId: string) => void;
   deleteArtboardPage: (pageId: string) => void;
   requestDeleteLayer: (id: string) => void;
+  requestDeleteSelectedLayers: () => void;
   requestDeleteArtboard: (pageId: string) => void;
   cancelConfirmDelete: () => void;
   confirmDeleteAction: () => void;
@@ -542,6 +576,8 @@ interface SymmetryState {
   alignSelectedLayer: (dir: 'left' | 'centerX' | 'right' | 'top' | 'centerY' | 'bottom') => void;
   flipSelectedLayer: (axis: 'x' | 'y') => void;
   setSelectedLayer: (id: string | null) => void;
+  setSelectedLayers: (ids: string[]) => void;
+  toggleLayerSelection: (id: string) => void;
   setActiveColorTarget: (target: 'fill' | 'stroke') => void;
   applyColor: (hex: string, target?: 'fill' | 'stroke', commitHistory?: boolean) => void;
   swapFillStroke: () => void;
@@ -597,10 +633,14 @@ interface SymmetryState {
   addLayer: (layer: LayerNode, label?: string, select?: boolean) => void;
   addNewLayerOfType: (type: 'path' | 'rect' | 'ellipse' | 'star' | 'text' | 'textPath' | 'pixel' | 'group') => void;
   updateLayer: (id: string, patch: Partial<LayerNode>, recordHistory?: boolean, label?: string) => void;
+  batchUpdateLayers: (patches: Record<string, Partial<LayerNode>>, recordHistory?: boolean, label?: string) => void;
   commitHistorySnapshot: (label: string) => void;
   groupSelectedLayer: () => void;
+  groupLayers: (ids: string[], label?: string) => void;
   duplicateLayer: (id: string) => void;
+  duplicateSelectedLayers: () => void;
   deleteLayer: (id: string) => void;
+  deleteLayers: (ids: string[]) => void;
   moveLayerOrder: (id: string, dir: 'up' | 'down' | 'front' | 'back') => void;
   reorderLayerTopLevel: (fromId: string, toId: string) => void;
   cycleLayerTag: (id: string) => void;
@@ -642,12 +682,12 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         docs,
         history: trimmed,
         historyIndex: trimmed.length - 1,
-        ...(selectId !== undefined ? { selectedLayerId: selectId } : {}),
+        ...(selectId !== undefined ? { selectedLayerId: selectId, selectedLayerIds: selectId ? [selectId] : [] } : {}),
       });
     } else {
       set({
         docs,
-        ...(selectId !== undefined ? { selectedLayerId: selectId } : {}),
+        ...(selectId !== undefined ? { selectedLayerId: selectId, selectedLayerIds: selectId ? [selectId] : [] } : {}),
       });
     }
   };
@@ -667,13 +707,14 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     docs: initialDocs,
     activeDocId: initialDocs[0]?.id ?? null,
 
-    mode: 'vector',
+    mode: 'sketch',
     activeTool: 'move',
     insertMode: 'top',
     symmetryGuide: 'none',
     selectedLayerId: null,
+    selectedLayerIds: [],
     activeColorTarget: 'fill',
-    primaryColor: '#58EEFF',
+    primaryColor: '#94FF9B',
     strokeColor: '#ECE9DA',
     strokeWidth: 4,
     brushOpacity: 100,
@@ -685,8 +726,8 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     noiseAmount: 0,
     shiftLocked: false,
     fullscreenUi: false,
-    quickColours: ['none', '#0d1117', '#6b7280', '#ECE9DA', '#58EEFF'],
-    recentColours: ['#58EEFF', '#ECE9DA', '#38bdf8', '#4ade80', '#facc15'],
+    quickColours: ['none', '#0d1117', '#6b7280', '#ECE9DA', '#94FF9B'],
+    recentColours: ['#94FF9B', '#ECE9DA', '#38bdf8', '#4ade80', '#facc15'],
     clipboard: null,
     colorDrag: null,
 
@@ -796,12 +837,13 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       get().showToast(`Color Space switched to ${colorSpace}${colorSpace === 'CMYK' ? ' (Print Soft-Proof)' : ''}`);
     },
 
-    addArtboardPage: ({ name, width, height, background, colorSpace, insertAfterId }) => {
+    addArtboardPage: ({ name, width, height, background, colorSpace, insertAfterId, placement, anchorId, posX: explicitX, posY: explicitY }) => {
       const docId = get().activeDocId;
       if (!docId) return;
-      const w = Math.max(200, Math.min(4096, Math.round(width)));
-      const h = Math.max(200, Math.min(4096, Math.round(height)));
+      const w = Math.max(80, Math.min(4096, Math.round(width)));
+      const h = Math.max(80, Math.min(4096, Math.round(height)));
       const newPageId = uid('ab');
+      let resolvedName = name?.trim() || '';
       pushDocUpdate(
         docId,
         (d) => {
@@ -812,16 +854,46 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
               ? { ...a, width: d.width, height: d.height, background: d.background, colorSpace: d.colorSpace, layers: cloneLayers(d.layers) }
               : a
           );
+          const positioned = computeBoardPositions(saved);
+          // Ensure every board locks in its current 2D coords
+          const lockedBoards = positioned.map(({ gx, gy, ...rest }) => ({ ...rest, posX: gx, posY: gy }));
+          const anchor = anchorId ? positioned.find((b) => b.id === anchorId) : undefined;
+          let posX = 0;
+          let posY = 0;
+          if (typeof explicitX === 'number' && typeof explicitY === 'number') {
+            posX = Math.round(explicitX);
+            posY = Math.round(explicitY);
+          } else if (anchor && placement === 'bottom') {
+            posX = anchor.gx;
+            posY = anchor.gy + anchor.height + ARTBOARD_GAP_Y;
+            while (positioned.some((b) => Math.abs(b.gx - posX) < 40 && Math.abs(b.gy - posY) < 40)) {
+              posY += h + ARTBOARD_GAP_Y;
+            }
+          } else if (anchor && placement === 'right') {
+            posX = anchor.gx + anchor.width + ARTBOARD_GAP_X;
+            posY = anchor.gy;
+            while (positioned.some((b) => Math.abs(b.gx - posX) < 40 && Math.abs(b.gy - posY) < 40)) {
+              posX += w + ARTBOARD_GAP_X;
+            }
+          } else {
+            const maxRight = positioned.reduce((m, b) => Math.max(m, b.gx + b.width), -ARTBOARD_GAP_X);
+            posX = maxRight + ARTBOARD_GAP_X;
+            posY = anchor ? anchor.gy : 0;
+          }
+
+          resolvedName = name?.trim() || getNextArtboardName(saved);
           const nextPage: ArtboardPage = {
             id: newPageId,
-            name: name.trim() || `Artboard ${saved.length + 1}`,
+            name: resolvedName,
             width: w,
             height: h,
+            posX,
+            posY,
             colorSpace,
             background,
             layers: [],
           };
-          const nextBoards = [...saved];
+          const nextBoards: ArtboardPage[] = [...lockedBoards];
           if (insertAfterId) {
             const afterIdx = nextBoards.findIndex((a) => a.id === insertAfterId);
             if (afterIdx >= 0) nextBoards.splice(afterIdx + 1, 0, nextPage);
@@ -840,10 +912,10 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
             activeArtboardId: newPageId,
           };
         },
-        `Add ${name}`,
+        `Add ${resolvedName || 'Artboard'}`,
         null
       );
-      get().showToast(`Added ${name} (${w}×${h} · ${colorSpace})`);
+      get().showToast(`Added ${resolvedName || 'Artboard'} (${w}×${h} · ${colorSpace})`);
     },
 
     updateArtboardPageMeta: (pageId, patch) => {
@@ -877,19 +949,55 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       });
     },
 
-    selectLayerOnArtboard: (artboardId, layerId) => {
+    moveArtboardOrder: (pageId, dir) => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        const idx = ensured.artboards.findIndex((a) => a.id === pageId);
+        if (idx === -1) return d;
+        const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (targetIdx < 0 || targetIdx >= ensured.artboards.length) return d;
+        const nextBoards = [...ensured.artboards];
+        const [item] = nextBoards.splice(idx, 1);
+        nextBoards.splice(targetIdx, 0, item);
+        return { ...d, artboards: nextBoards, activeArtboardId: ensured.activeArtboardId };
+      }, `Move Artboard ${dir === 'up' ? 'Up' : 'Down'}`);
+    },
+
+    reorderArtboard: (fromId, toId) => {
+      const docId = get().activeDocId;
+      if (!docId || fromId === toId) return;
+      pushDocUpdate(docId, (d) => {
+        const ensured = ensureDocArtboards(d);
+        const fromIdx = ensured.artboards.findIndex((a) => a.id === fromId);
+        const toIdx = ensured.artboards.findIndex((a) => a.id === toId);
+        if (fromIdx === -1 || toIdx === -1) return d;
+        const nextBoards = [...ensured.artboards];
+        const [moved] = nextBoards.splice(fromIdx, 1);
+        nextBoards.splice(toIdx, 0, moved);
+        return { ...d, artboards: nextBoards, activeArtboardId: ensured.activeArtboardId };
+      }, 'Reorder Artboards');
+    },
+
+    selectLayerOnArtboard: (artboardId, layerId, additive = false) => {
       const docId = get().activeDocId;
       if (!docId) return;
       const curDoc = get().docs.find((d) => d.id === docId);
       if (!curDoc) return;
       const ensured = ensureDocArtboards(curDoc);
-      if (ensured.activeArtboardId !== artboardId) {
+      const switched = ensured.activeArtboardId !== artboardId;
+      if (switched) {
         get().switchArtboardPage(artboardId);
       }
-      if (layerId) {
-        get().setSelectedLayer(layerId);
+      if (!layerId) {
+        set({ selectedLayerId: null, selectedLayerIds: [] });
+        return;
+      }
+      if (additive && !switched) {
+        get().toggleLayerSelection(layerId);
       } else {
-        set({ selectedLayerId: null });
+        get().setSelectedLayer(layerId);
       }
     },
 
@@ -899,6 +1007,16 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       const layer = findLayerById(doc.layers, id);
       if (!layer) return;
       set({ confirmDelete: { kind: 'layer', id, name: layer.name } });
+    },
+
+    requestDeleteSelectedLayers: () => {
+      const ids = get().selectedLayerIds;
+      if (ids.length === 0) return;
+      if (ids.length === 1) {
+        get().requestDeleteLayer(ids[0]);
+        return;
+      }
+      set({ confirmDelete: { kind: 'layers', id: ids[0], ids: [...ids], name: `${ids.length} selected layers` } });
     },
 
     requestDeleteArtboard: (pageId) => {
@@ -923,6 +1041,9 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       if (pending.kind === 'layer') {
         get().deleteLayer(pending.id);
         get().showToast(`Deleted layer "${pending.name}"`);
+      } else if (pending.kind === 'layers' && pending.ids?.length) {
+        get().deleteLayers(pending.ids);
+        get().showToast(`Deleted ${pending.ids.length} layers`);
       } else {
         get().deleteArtboardPage(pending.id);
       }
@@ -1467,7 +1588,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
           tagColor: '#4ade80',
           x: cx - r, y: cy - r, width: r * 2, height: r * 2, rotation: 0,
           fill: 'none',
-          stroke: { color: '#0055FF', width: 2, cap: 'round', join: 'round', dashed: true },
+          stroke: { color: '#94FF9B', width: 2, cap: 'round', join: 'round', dashed: true },
           fx: { ...DEFAULT_FX },
           isGuide: true,
         });
@@ -1516,8 +1637,8 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         layers,
         artboards,
         activeArtboardId: artboards[0].id,
-        swatches: ['#0055FF', '#ECE9DA', '#0d1117', '#38bdf8', '#4ade80', '#facc15', '#a78bfa'],
-        accentDot: '#0055FF',
+        swatches: ['#94FF9B', '#ECE9DA', '#0d1117', '#38bdf8', '#4ade80', '#facc15', '#0055FF'],
+        accentDot: '#94FF9B',
       };
       const docs = [newDoc, ...get().docs];
       saveDocs(docs);
@@ -1583,7 +1704,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
           updatedAt: Date.now(),
           layers: parsed.layers as LayerNode[],
           swatches: Array.isArray(parsed.swatches) ? parsed.swatches : ['#58EEFF', '#ECE9DA', '#0d1117'],
-          accentDot: '#58EEFF',
+          accentDot: '#94FF9B',
         };
         const docs = [imported, ...get().docs];
         saveDocs(docs);
@@ -1599,19 +1720,23 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
 
     setMode: (mode) => {
       const defaultToolByMode: Record<StudioMode, ToolId> = {
-        create: 'artboard',
+        sketch: 'brush',
         vector: 'move',
         pixel: 'brush',
+        retouch: 'inpaint',
+        layout: 'text',
+        create: 'artboard',
         typography: 'text',
-        layout: 'table',
         slice: 'crop',
       };
       const defaultPanelByMode: Record<StudioMode, PanelId> = {
-        create: 'create',
+        sketch: 'brushes',
         vector: 'layers',
-        pixel: 'adjust',
-        typography: 'typography',
+        pixel: 'layers',
+        retouch: 'adjust',
         layout: 'masterPages',
+        create: 'create',
+        typography: 'typography',
         slice: 'slice',
       };
       const curDrawer = get().drawer;
@@ -1625,11 +1750,13 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         },
       });
       const names: Record<StudioMode, string> = {
-        create: 'Create & Pages Studio',
+        sketch: 'Sketching Studio',
         vector: 'Vector Studio',
-        pixel: 'Pixel Studio',
+        pixel: 'Pixel View Studio',
+        retouch: 'Retouching Studio',
+        layout: 'Layout & Text Studio',
+        create: 'Create & Pages Studio',
         typography: 'Typography Studio',
-        layout: 'Layout & Masters Studio',
         slice: 'Slice & Export Studio',
       };
       get().showToast(`${names[mode]} active`);
@@ -1835,6 +1962,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       if (layer) {
         set({
           selectedLayerId: id,
+          selectedLayerIds: id ? [id] : [],
           primaryColor: layer.fill !== 'none' ? layer.fill : get().primaryColor,
           strokeColor: layer.stroke.color !== 'none' ? layer.stroke.color : get().strokeColor,
           strokeWidth: layer.stroke.width > 0 ? layer.stroke.width : get().strokeWidth,
@@ -1842,8 +1970,24 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
           noiseAmount: Math.round((layer.noise || 0) * 100),
         });
       } else {
-        set({ selectedLayerId: id });
+        set({ selectedLayerId: id, selectedLayerIds: id ? [id] : [] });
       }
+    },
+
+    setSelectedLayers: (ids) => {
+      const unique = Array.from(new Set(ids));
+      const last = unique[unique.length - 1] ?? null;
+      if (unique.length === 1) {
+        get().setSelectedLayer(last);
+        return;
+      }
+      set({ selectedLayerIds: unique, selectedLayerId: last });
+    },
+
+    toggleLayerSelection: (id) => {
+      const cur = get().selectedLayerIds;
+      const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+      get().setSelectedLayers(next);
     },
 
     setActiveColorTarget: (target) => set({ activeColorTarget: target }),
@@ -1854,15 +1998,16 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       set({
         ...(target === 'fill' ? { primaryColor: hex } : { strokeColor: hex }),
       });
-      const { activeDocId, selectedLayerId } = get();
-      if (!activeDocId || !selectedLayerId) return;
+      const { activeDocId, selectedLayerIds, selectedLayerId } = get();
+      const targets = selectedLayerIds.length > 0 ? selectedLayerIds : (selectedLayerId ? [selectedLayerId] : []);
+      if (!activeDocId || targets.length === 0) return;
+      const patchFn = (n: LayerNode): LayerNode =>
+        target === 'fill'
+          ? { ...n, fill: hex }
+          : { ...n, stroke: { ...n.stroke, color: hex, width: hex === 'none' ? 0 : Math.max(1, n.stroke.width || get().strokeWidth) } };
       pushDocUpdate(activeDocId, (d) => ({
         ...d,
-        layers: mapLayerTree(d.layers, selectedLayerId, (n) =>
-          target === 'fill'
-            ? { ...n, fill: hex }
-            : { ...n, stroke: { ...n.stroke, color: hex, width: hex === 'none' ? 0 : Math.max(1, n.stroke.width || get().strokeWidth) } }
-        ),
+        layers: targets.reduce((acc, tid) => mapLayerTree(acc, tid, patchFn), d.layers),
       }));
     },
 
@@ -2090,7 +2235,7 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         updatedAt: Date.now(),
         layers,
         swatches: Array.isArray(docPatch.swatches) ? docPatch.swatches : ['#0055FF', '#ECE9DA', '#0d1117', '#38bdf8', '#4ade80'],
-        accentDot: '#0055FF',
+        accentDot: '#94FF9B',
         ...(incomingBoards ? { artboards: incomingBoards, activeArtboardId: activeBoard!.id } : {}),
       };
       const docs = [imported, ...get().docs];
@@ -2247,6 +2392,22 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       );
     },
 
+    batchUpdateLayers: (patches, recordHistory = false, label = 'Edit Layers') => {
+      const docId = get().activeDocId;
+      if (!docId) return;
+      const applyAll = (nodes: LayerNode[]): LayerNode[] =>
+        nodes.map((node) => {
+          const p = patches[node.id];
+          const updated = p ? { ...node, ...p } : node;
+          return updated.children ? { ...updated, children: applyAll(updated.children) } : updated;
+        });
+      pushDocUpdate(
+        docId,
+        (d) => ({ ...d, layers: applyAll(d.layers) }),
+        recordHistory ? label : undefined
+      );
+    },
+
     commitHistorySnapshot: (label) => {
       const { activeDocId, docs, history, historyIndex } = get();
       const doc = docs.find((d) => d.id === activeDocId);
@@ -2263,34 +2424,52 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
     },
 
     groupSelectedLayer: () => {
-      const { activeDocId, selectedLayerId } = get();
-      if (!activeDocId || !selectedLayerId) return;
+      const { selectedLayerIds, selectedLayerId, groupLayers } = get();
+      const targetIds = selectedLayerIds.length > 0 ? selectedLayerIds : (selectedLayerId ? [selectedLayerId] : []);
+      groupLayers(targetIds, targetIds.length > 1 ? `Group ${targetIds.length} Layers` : 'Group Layer');
+    },
+
+    groupLayers: (rawIds, label) => {
+      const { activeDocId } = get();
+      const targetIds = Array.from(new Set(rawIds.filter(Boolean)));
+      if (!activeDocId || targetIds.length === 0) return;
+      const newGrpId = uid('grp');
       pushDocUpdate(
         activeDocId,
         (d) => {
-          const { next, removed } = removeFromTree(d.layers, selectedLayerId);
-          if (!removed) return d;
+          let curLayers = d.layers;
+          const gathered: LayerNode[] = [];
+          for (const tid of targetIds) {
+            const res = removeFromTree(curLayers, tid);
+            if (res.removed) {
+              curLayers = res.next;
+              gathered.push(res.removed);
+            }
+          }
+          if (gathered.length === 0) return d;
           const grp: LayerNode = {
-            id: uid('grp'),
-            name: 'New Group',
+            id: newGrpId,
+            name: gathered.length > 1 ? `Group (${gathered.length})` : 'New Group',
             type: 'group',
             visible: true,
             locked: false,
             opacity: 1,
             noise: 0,
             blendMode: 'normal',
-            tagColor: removed.tagColor,
+            tagColor: gathered[0].tagColor,
             x: 0, y: 0, width: d.width, height: d.height, rotation: 0,
             fill: 'none',
             stroke: { ...DEFAULT_STROKE, width: 0 },
             fx: { ...DEFAULT_FX },
             expanded: true,
-            children: [removed],
+            children: gathered,
           };
-          return { ...d, layers: [...next, grp] };
+          return { ...d, layers: [...curLayers, grp] };
         },
-        'Group Layer'
+        label || (targetIds.length > 1 ? `Group ${targetIds.length} Layers` : 'Group Layer'),
+        newGrpId
       );
+      get().showToast(targetIds.length > 1 ? `Grouped ${targetIds.length} layers` : 'Created Group');
     },
 
     duplicateLayer: (id) => {
@@ -2309,6 +2488,30 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
       );
     },
 
+    duplicateSelectedLayers: () => {
+      const { activeDocId, selectedLayerIds } = get();
+      if (!activeDocId || selectedLayerIds.length === 0) return;
+      if (selectedLayerIds.length === 1) {
+        get().duplicateLayer(selectedLayerIds[0]);
+        return;
+      }
+      const created: string[] = [];
+      pushDocUpdate(
+        activeDocId,
+        (d) => {
+          let next = d.layers;
+          for (const id of selectedLayerIds) {
+            const res = duplicateInTree(next, id);
+            next = res.next;
+            if (res.newId) created.push(res.newId);
+          }
+          return { ...d, layers: next };
+        },
+        `Duplicate ${selectedLayerIds.length} Layers`
+      );
+      if (created.length > 0) get().setSelectedLayers(created);
+    },
+
     deleteLayer: (id) => {
       const docId = get().activeDocId;
       if (!docId) return;
@@ -2317,6 +2520,21 @@ export const useSymmetryStore = create<SymmetryState>((set, get) => {
         (d) => ({ ...d, layers: removeFromTree(d.layers, id).next }),
         'Delete Layer',
         get().selectedLayerId === id ? null : get().selectedLayerId
+      );
+    },
+
+    deleteLayers: (ids) => {
+      const docId = get().activeDocId;
+      if (!docId || ids.length === 0) return;
+      pushDocUpdate(
+        docId,
+        (d) => {
+          let next = d.layers;
+          for (const id of ids) next = removeFromTree(next, id).next;
+          return { ...d, layers: next };
+        },
+        `Delete ${ids.length} Layers`,
+        null
       );
     },
 

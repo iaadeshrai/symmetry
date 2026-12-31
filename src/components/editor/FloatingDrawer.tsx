@@ -50,7 +50,15 @@ export const FloatingDrawer: React.FC = () => {
         <DraggableBox
           offset={floats.drawer}
           onChange={(p) => setFloatOffset('drawer', p)}
-          className="fixed right-[70px] top-[98px] z-35 w-[274px] max-w-[calc(100vw-140px)] max-h-[calc(100vh-112px)] flex"
+          className={`fixed right-[70px] top-[76px] z-35 ${
+            drawer.activePanel === 'brushes'
+              ? 'w-[348px]'
+              : drawer.activePanel === 'adjust'
+              ? 'w-[324px]'
+              : drawer.activePanel === 'layers'
+              ? 'w-[300px]'
+              : 'w-[274px]'
+          } max-w-[calc(100vw-130px)] max-h-[calc(100vh-124px)] flex transition-[width] duration-200`}
         >
           <motion.section
             key={drawer.activePanel}
@@ -58,7 +66,7 @@ export const FloatingDrawer: React.FC = () => {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 18, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="sym-panel w-full max-h-[calc(100vh-112px)] rounded-[26px] flex flex-col overflow-hidden"
+            className="sym-panel w-full max-h-[calc(100vh-124px)] rounded-[26px] flex flex-col overflow-hidden"
           >
             {/* Draggable 6-Dot Header */}
             <div className="sym-drag-handle pt-1.5 pb-1.5 px-3.5 border-b border-white/[0.10] shrink-0 select-none">
@@ -67,7 +75,7 @@ export const FloatingDrawer: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <h3 className="text-[13px] font-semibold text-white tracking-tight">
-                  {labels[drawer.activePanel]}
+                  {drawer.activePanel === 'appearance' ? 'Properties' : labels[drawer.activePanel]}
                 </h3>
                 <button
                   onClick={closeDrawer}

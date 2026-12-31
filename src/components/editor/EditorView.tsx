@@ -1,13 +1,13 @@
 import React from 'react';
 import { ArtboardCanvas } from '../../canvas/ArtboardCanvas';
 import { TopBar } from './TopBar';
-import { TopGeometryBar } from './TopGeometryBar';
 import { LeftToolDock } from './LeftToolDock';
 import { ContextSubBar } from './ContextSubBar';
 import { TouchRing } from './TouchRing';
 import { RightInspectorDock } from './RightInspectorDock';
 import { FloatingDrawer } from './FloatingDrawer';
 import { SelectionBar } from './SelectionBar';
+import { LayoutTextBar } from './LayoutTextBar';
 import { ColorDropOverlay } from './ColorDropOverlay';
 import { NewDocModal } from '../home/NewDocModal';
 import { Maximize2 } from '../icons';
@@ -23,11 +23,11 @@ export const EditorView: React.FC = () => {
       {!fullscreenUi ? (
         <>
           <TopBar />
-          <TopGeometryBar />
           <LeftToolDock />
           <ContextSubBar />
           <TouchRing />
           <SelectionBar />
+          <LayoutTextBar />
           <FloatingDrawer />
           <RightInspectorDock />
         </>
@@ -35,10 +35,10 @@ export const EditorView: React.FC = () => {
         <button
           onClick={toggleFullscreenUi}
           title="Exit Full Screen (or 4-finger tap / press F)"
-          className="sym-dock fixed top-3 right-3 z-40 h-9 px-3.5 rounded-full flex items-center gap-2 text-[11px] font-medium text-[#dce3ed] hover:text-[#58EEFF] transition active:scale-95 animate-sym-pop"
+          className="sym-glass-frame fixed top-3 right-3 z-40 h-10 px-4 rounded-full flex items-center gap-2 text-[11.5px] font-medium transition active:scale-95 animate-sym-pop"
         >
-          <Maximize2 className="w-3.5 h-3.5 text-[#58EEFF]" />
-          <span>Exit Full Screen</span>
+          <Maximize2 className="w-3.5 h-3.5" style={{ color: 'var(--sym-primary)' }} />
+          <span>Exit Preview</span>
         </button>
       )}
       <ColorDropOverlay />

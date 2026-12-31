@@ -8,22 +8,27 @@ import { useSymmetryStore } from '../../state/useSymmetryStore';
  */
 export const SelectionBar: React.FC = () => {
   const {
+    mode,
     selectedLayerId,
+    selectedLayerIds,
     clipboard,
     copySelectedLayer,
     cutSelectedLayer,
     pasteClipboardLayer,
-    duplicateLayer,
-    deleteLayer,
+    groupSelectedLayer,
+    duplicateSelectedLayers,
+    requestDeleteSelectedLayers,
     openPanel,
     showToast,
   } = useSymmetryStore();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  if (!selectedLayerId && !clipboard) return null;
+  const selCount = selectedLayerIds.length;
+  if (!selectedLayerId && selCount === 0 && !clipboard) return null;
+  const shiftForLayoutBar = mode === 'layout' || mode === 'typography';
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none">
+    <div className={`fixed ${shiftForLayoutBar ? 'bottom-[68px]' : 'bottom-4'} left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none`}>
       {/* Procreate-style 3x2 Copy & Paste Glass Sheet */}
       {sheetOpen && (
         <div className="pointer-events-auto sym-panel w-[276px] rounded-[24px] p-3.5 space-y-2.5 animate-sym-pop">
@@ -41,9 +46,9 @@ export const SelectionBar: React.FC = () => {
               { label: 'Cut', action: () => { cutSelectedLayer(); setSheetOpen(false); }, disabled: !selectedLayerId },
               { label: 'Copy', action: () => { copySelectedLayer(); setSheetOpen(false); }, disabled: !selectedLayerId },
               { label: 'Paste', action: () => { pasteClipboardLayer(); setSheetOpen(false); }, disabled: !clipboard },
-              { label: 'Style', action: () => { openPanel('fx'); setSheetOpen(false); }, disabled: !selectedLayerId },
-              { label: 'Duplicate', action: () => { if (selectedLayerId) duplicateLayer(selectedLayerId); setSheetOpen(false); }, disabled: !selectedLayerId },
-              { label: 'Delete', action: () => { if (selectedLayerId) deleteLayer(selectedLayerId); setSheetOpen(false); }, disabled: !selectedLayerId, danger: true },
+              { label: 'Group', action: () => { groupSelectedLayer(); setSheetOpen(false); }, disabled: selCount === 0 },
+              { label: 'Duplicate', action: () => { duplicateSelectedLayers(); setSheetOpen(false); }, disabled: selCount === 0 },
+              { label: 'Delete', action: () => { requestDeleteSelectedLayers(); setSheetOpen(false); }, disabled: selCount === 0, danger: true },
             ].map((item) => (
               <button
                 key={item.label}
@@ -74,37 +79,67 @@ export const SelectionBar: React.FC = () => {
 
       {/* Sleek Single-Row Selection Action Pill */}
       <div className="pointer-events-auto sym-dock h-10 rounded-full px-1.5 flex items-center gap-0.5 text-[11.5px] font-medium whitespace-nowrap animate-sym-pop">
-        <button
-          onClick={() => openPanel('appearance')}
-          disabled={!selectedLayerId}
-          className="h-7 px-3 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
-        >
-          Edit style
-        </button>
-        <div className="w-px h-4 bg-white/15" />
-        <button
-          onClick={cutSelectedLayer}
-          disabled={!selectedLayerId}
-          className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
-        >
-          Cut
-        </button>
-        <div className="w-px h-4 bg-white/15" />
-        <button
-          onClick={copySelectedLayer}
-          disabled={!selectedLayerId}
-          className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
-        >
-          Copy
-        </button>
-        <div className="w-px h-4 bg-white/15" />
-        <button
-          onClick={pasteClipboardLayer}
-          disabled={!clipboard}
-          className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
-        >
-          Paste
-        </button>
+        {selCount > 1 ? (
+          <>
+            <span className="px-2.5 h-6 rounded-full bg-[#58EEFF]/25 text-[#58EEFF] text-[10.5px] flex items-center">
+              {selCount} Selected
+            </span>
+            <button
+              onClick={groupSelectedLayer}
+              className="h-7 px-2.5 rounded-full hover:bg-white/10 transition"
+            >
+              Group
+            </button>
+            <div className="w-px h-4 bg-white/15" />
+            <button
+              onClick={duplicateSelectedLayers}
+              className="h-7 px-2.5 rounded-full hover:bg-white/10 transition"
+            >
+              Duplicate
+            </button>
+            <div className="w-px h-4 bg-white/15" />
+            <button
+              onClick={requestDeleteSelectedLayers}
+              className="h-7 px-2.5 rounded-full hover:bg-rose-500/20 text-rose-500 transition"
+            >
+              Delete
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={() => openPanel('appearance')}
+              disabled={!selectedLayerId}
+              className="h-7 px-3 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
+            >
+              Edit style
+            </button>
+            <div className="w-px h-4 bg-white/15" />
+            <button
+              onClick={cutSelectedLayer}
+              disabled={!selectedLayerId}
+              className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
+            >
+              Cut
+            </button>
+            <div className="w-px h-4 bg-white/15" />
+            <button
+              onClick={copySelectedLayer}
+              disabled={!selectedLayerId}
+              className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
+            >
+              Copy
+            </button>
+            <div className="w-px h-4 bg-white/15" />
+            <button
+              onClick={pasteClipboardLayer}
+              disabled={!clipboard}
+              className="h-7 px-2.5 rounded-full hover:bg-white/10 disabled:opacity-35 transition"
+            >
+              Paste
+            </button>
+          </>
+        )}
         <button
           onClick={() => setSheetOpen(!sheetOpen)}
           title="More Copy & Paste actions"

@@ -2,6 +2,51 @@
 
 All notable releases of **Symmetry — Creative Design Studio** by [@iaadeshrai](https://github.com/iaadeshrai).
 
+## [v4.8.0] — 2026-12-31
+### Added / Changed
+- **2-Finger Pinch-to-Group Layers (`LayersPanel.tsx` & `useSymmetryStore.ts`):** Pinch two fingers together over layer rows inside the Layers Panel to automatically group all spanning (or multi-selected) layers into a new collapsible Group folder (`groupLayers`).
+- **Live Mini Shape Preview Thumbnails (`LayersPanel.tsx`):** Every Rectangle, Ellipse, Star, Vector Stroke/Path, Artistic Text, Curved Text, Group (2×2 mini mosaic), and Image now renders a live SVG preview thumbnail directly inside its Layers row.
+- **Full Layers Visibility & No Clipping (`LayersPanel.tsx` & `FloatingDrawer.tsx`):** Widened Layers drawer to `300px`, increased height budget, fixed `h-full` flex squeeze, and made Lock/Eye/Color-Tag buttons visible on every Artboard row.
+- **Affinity iPad Studio Shell & Theme Alignment (`index.css`, `TopBar.tsx`, `HomeView.tsx`, `TouchRing.tsx`, `EditorView.tsx`):**
+  - Exact 3-capsule Liquid Glass SVG Frame + **Glass ON / Flat UI (Solid `#FFFFFF` Light / `#2E2F31` Dark)** + **Saved Custom Theme Colors**.
+  - Exact Active/Inactive icon contrast (`#737373` Light / `#7D7D7D` Dark inactive; flat `var(--sym-primary)` circle + `#1A1A1A` icon active).
+  - Split **Wrench** (`Tools, Booleans & Document`) and **Magnet** (`Snap, Arrange & Flip, Grid/Guides/Bleed, Symmetry`) into Affinity-style side-by-side top pills.
+  - Added 1-tap **Clean Fullscreen Preview (`Eye`)** toggle in TopBar.
+  - Matched **Home Hub** circular `S` orb & `12px` top/left/right outer padding (`calc(12px + env(safe-area-inset-top, 0px))`) to Editor.
+  - Upgraded **Modifier Touch Ring** with filled Phosphor icons (`Target` / `ArrowFatUp`) synced to active theme & primary color.
+- **Pixel & Vector Studio Tools (`AdjustmentsPanel.tsx`, `ArtboardCanvas.tsx`, `FxPanel.tsx`):**
+  - Added Figma / Affinity Studio–style **Smart Ruler Alignment Guides & Between-Shape Distance Badges (`XX px`)** while dragging layers (auto-snaps to Artboard & sibling edges/centers when Snapping is ON).
+  - Added interactive **Color-Wheel HSL Adjustment Studio** alongside **Curves Adjustment** (`Curves | HSL Wheel`).
+  - Added live draggable on-canvas **Linear Gradient Handle Line** with colored endpoint orbs.
+  - Wired **Vector Flood Fill** (fills shapes/paths & artboard background), **Knife Split**, **Transparency**, **Stroke Width**, **Shape Builder (Union)**, and **Vector Blend** tools.
+  - Added 1-tap **Sticker / Badge Outline** card at the top of `FxPanel`.
+- **Android APK version bumped to `versionCode 21` / `versionName "4.8.0"`.**
+
+---
+
+## [v4.6.0] — 2026-12-30
+### Added
+- **Artboard Layer Arrange (Up / Down + Drag & Drop) (`useSymmetryStore.ts` & `LayersPanel.tsx`):**
+  - Added compact **`↑` / `↓`** buttons directly on each Artboard row and **`Move Up` / `Move Down`** buttons in the Selected Artboard quick strip.
+  - Added **`GripVertical` drag-and-drop sorting** to reorder Artboard containers smoothly in `LayersPanel`.
+- **Inline Artboard Rename (`LayersPanel.tsx`):** Double-click any Artboard title OR tap the **Pencil icon** to rename it inline (`Enter` saves, `Escape` cancels), plus compact single-line metadata (`1920×1080 · RGB · 0`).
+- **Android APK bumped to `versionCode 19` / `versionName "4.6.0"`.**
+
+---
+
+## [v4.5.0] — 2026-12-30
+### Added / Changed
+- **2D Directional Artboard `+` Placement (`useSymmetryStore.ts` & `ArtboardCanvas.tsx`):** Added true 2D `posX`/`posY` coordinates on artboards — clicking the **Right `+`** creates the new artboard **to the right**, and clicking the **Bottom `+`** creates the new artboard **directly below**. Floating `+` buttons now sit cleanly outside the artboard border and auto-hide when a neighbor occupies that slot. Also fixed duplicate `Artboard N` naming via `getNextArtboardName()`.
+- **Removed Redundant Bottom Artboard Pill Bar (`ArtboardCanvas.tsx`):** Removed the floating `Artboard 1 RGB | Artboard 2 RGB | +` strip so the canvas bottom stays clean and never blocks bottom `+` buttons.
+- **Arrow / Move Tool Multi-Selection (`ArtboardCanvas.tsx`, `LayersPanel.tsx`, `SelectionBar.tsx`):**
+  - Dragging empty space with the **Arrow (`Move`)** tool draws a rubber-band **marquee box** to multi-select all intersecting layers!
+  - **`Shift+Click`** toggles layers on canvas or in `LayersPanel`; **`Ctrl/Cmd+A`** selects all layers on the active artboard.
+  - Multi-selection shows individual dashed outlines + combined bounding box (`N selected`), drags ALL selected layers together smoothly, applies Fill/Stroke colors to all selected layers, and supports **Group / Duplicate / Confirm Delete (`"Delete N Layers?"`)**.
+- **Contrast Fix (`ConfirmDeleteModal.tsx`):** Darkened modal description & subtitle text on Day Glass for crisp readability; routed `SelectionBar` Delete button through `requestDeleteSelectedLayers()`.
+- **Android APK bumped to `versionCode 18` / `versionName "4.5.0"`.**
+
+---
+
 ## [v4.4.0] — 2026-12-30
 ### Added
 - **Affinity Studio-Style Artboard Layer Containers (`LayersPanel.tsx`):** Every artboard now appears as its own top-level collapsible Artboard Layer container showing name, `W×H`, `RGB/CMYK`, live background color swatch, layer count, customize (`Sliders`), delete, and nested child layers inside (click any layer on any artboard to jump & select!).
